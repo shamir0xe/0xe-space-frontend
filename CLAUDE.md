@@ -15,7 +15,7 @@ npm run preview   # Preview production build locally
 
 This is a React + TypeScript + Vite SPA built as an interactive terminal/portfolio site. The UI simulates a Unix shell where users type commands to navigate content (blog posts, profile, CV, social links).
 
-**Environment:** Copy `.env.sample` to `.env` and set `VITE_BASE_URL` to the backend API URL, including `/api/v1` (Go backend: `0xe-space-api`).
+**Environment:** Copy `.env.sample` to `.env` and set `VITE_BASE_URL` to the backend API URL, including `/api/v1` (Go backend: `0xespace-core`).
 
 ### Core Data Flow
 
