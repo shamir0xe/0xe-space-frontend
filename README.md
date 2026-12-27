@@ -76,7 +76,7 @@ make clean      # remove dist/
 
 | Variable | Description |
 |---|---|
-| `VITE_BASE_URL` | Backend API base URL including the version (e.g. `https://0xespace.com/api/v1`, locally `http://localhost:8080/api/v1`) |
+| `VITE_BASE_URL` | Backend API base URL including the version. Defaults to `/api/v1` (same origin, as in production); locally use `http://localhost:8080/api/v1` |
 
 ## Architecture
 

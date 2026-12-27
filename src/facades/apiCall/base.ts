@@ -33,7 +33,8 @@ export const errorMessage = (error: unknown): string => {
 };
 
 export default class BaseAPI {
-  static baseURL: string = import.meta.env.VITE_BASE_URL ?? "";
+  // Defaults to the same-origin path that nginx proxies to the backend.
+  static baseURL: string = import.meta.env.VITE_BASE_URL || "/api/v1";
 
   /** Called when the server rejects the stored token (expired or revoked). */
   static onSessionExpired: (() => void) | null = null;
