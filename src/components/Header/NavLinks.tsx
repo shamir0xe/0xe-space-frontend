@@ -11,8 +11,8 @@ const TABS: Array<{ tab: Tab; label: string; path: string; color: string }> = [
   { tab: "lobby", label: "Lobby", path: "/lobby", color: "!bg-pink-600" },
 ];
 
-/** The header's "Go to" buttons for the other pages; Lobby shows the unread count. */
-const NavLinks = ({ current }: { current: Tab }) => {
+/** The header's "Go to" buttons for the other pages (all of them without current); Lobby shows the unread count. */
+const NavLinks = ({ current }: { current?: Tab }) => {
   const navigate = useNavigate();
   const { total } = useLobbyNotifications();
   return (

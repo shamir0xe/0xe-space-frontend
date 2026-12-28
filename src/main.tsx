@@ -5,6 +5,7 @@ import Home from "@/components/Home";
 import Blog from "@/components/pages/Blog";
 import LobbyList from "@/components/pages/Lobby";
 import Room from "@/components/pages/Lobby/Room";
+import NotFound from "@/components/pages/NotFound";
 import LobbyNotificationsProvider from "@/components/Lobby/LobbyNotificationsProvider";
 import { AuthProvider } from "./components/AuthContext.tsx";
 import { CursorProvider } from "./components/CursorContext.tsx";
@@ -21,6 +22,7 @@ createRoot(document.getElementById("root")!).render(
               <Route path="/blog/" element={<Blog />} />
               <Route path="/lobby/" element={<LobbyList />} />
               <Route path="/lobby/:name" element={<Room />} />
+              <Route path="*" element={<NotFound />} />
             </Routes>
           </CursorProvider>
         </BrowserRouter>
