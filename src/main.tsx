@@ -3,6 +3,9 @@ import { createRoot } from "react-dom/client";
 import "./index.css";
 import Home from "@/components/Home";
 import Blog from "@/components/pages/Blog";
+import LobbyList from "@/components/pages/Lobby";
+import Room from "@/components/pages/Lobby/Room";
+import LobbyNotificationsProvider from "@/components/Lobby/LobbyNotificationsProvider";
 import { AuthProvider } from "./components/AuthContext.tsx";
 import { CursorProvider } from "./components/CursorContext.tsx";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
@@ -10,19 +13,18 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <AuthProvider>
-      <BrowserRouter>
-        <CursorProvider>
-          <Routes>
-            <Route path="/" element={<Home />} />
-          </Routes>
-        </CursorProvider>
-        <Routes>
-          <Route path="/blog/" element={<Blog />} />
-        </Routes>
-        {/* <Route path="/result/:modelId" element={<Result />} /> */}
-        {/* <Route path="/management/" element={<Management />} /> */}
-        {/* <Route path="/management/" element={<Management />} /> */}
-      </BrowserRouter>
+      <LobbyNotificationsProvider>
+        <BrowserRouter>
+          <CursorProvider>
+            <Routes>
+              <Route path="/" element={<Home />} />
+              <Route path="/blog/" element={<Blog />} />
+              <Route path="/lobby/" element={<LobbyList />} />
+              <Route path="/lobby/:name" element={<Room />} />
+            </Routes>
+          </CursorProvider>
+        </BrowserRouter>
+      </LobbyNotificationsProvider>
     </AuthProvider>
   </StrictMode>,
 );

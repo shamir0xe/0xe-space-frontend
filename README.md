@@ -9,6 +9,8 @@ A personal portfolio website built as an interactive terminal. Navigate with Uni
 - **CV** — rendered as markdown or in a Star Wars crawl (`cv sw`), downloadable as PDF
 - **Authentication** — login, register with email confirmation, resend code, logout
 - **Dynamic content** — social links and about-me text served from the backend via keyed API
+- **Lobbies** — chat rooms in the terminal's look (`@user> message`, typed with the same vi prompt), public or invite-only, with live messages over server-sent events, older messages loaded on demand, and unread counts: a badge on the pink Lobby tab, a "new messages" line above the terminal prompt and `*` before lobbies with unread messages
+- **Ctrl+C** — cancels the line being typed, a multi-step command or the auto-typing, like in a shell (`^C` button on phones)
 
 ## Terminal Commands
 
@@ -31,6 +33,13 @@ A personal portfolio website built as an interactive terminal. Navigate with Uni
 | `post comments <id> [page]` | Show a post's comments |
 | `post comment <id>` | Comment on a post (the next line is the comment) |
 | `post uncomment <comment-id>` | Delete your comment (admins: any comment) |
+| `lobby` / `lobby ls [page]` | Your lobbies and the public ones, most recently active first; `*` marks unread messages |
+| `lobby new <name> [--private]` | Create a lobby (up to 5 open ones per user) |
+| `lobby open <name>` | Open a lobby's chat room (`/lobby/<name>`) |
+| `lobby join <name>` / `lobby leave <name>` | Join a public lobby / leave one |
+| `lobby invite <name> <handle>` | Add a user to your private lobby (owner or admin) |
+| `lobby members <name>` | List a lobby's members |
+| `lobby close <name>` | Close a lobby for good, after typing its name (owner or admin) |
 | `login` | Sign in with username or email |
 | `register` | Create account |
 | `confirm_code` | Verify your email with the received code (logs you in) |
@@ -100,6 +109,8 @@ src/
 ```
 
 **Request flow:** user keystroke → `ViTerminal` → `onLineEnd` → `CommandMediator` → command class → `[JSX, Chat | null]`. Commands that need multi-turn input (login, register, set_key) return a `Chat` object; the terminal routes subsequent lines through `chat.receive()` until `chat.isEnded()`.
+
+**Lobbies:** `/lobby` lists them and `/lobby/:name` is the chat room, which renders `<Terminal>` with the messages above the prompt; `useTerminalEngine` runs the same vi engine there as on the terminal page. In a room, Enter sends the line and `/help`, `/join`, `/leave`, `/invite <handle>`, `/members`, `/close` and `/exit` are room commands (`//text` sends a message starting with `/`). New messages arrive on the lobby's event stream; after a reconnect the room fetches what it missed with `?after=`. `LobbyNotificationsProvider` keeps the unread counts: fetched on login and refreshed by the user's notification stream. Streams are read with `fetch` (`facades/apiCall/eventStream.ts`), because `EventSource` can't send the `Authorization` header.
 
 **Auth:** Bearer token stored in a session cookie via `CookiesFacade`. On page load, `postLoginProcess` reads the cookie and fetches user info to restore auth state.
 

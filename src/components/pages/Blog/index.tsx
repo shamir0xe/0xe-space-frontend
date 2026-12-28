@@ -1,5 +1,5 @@
-import Button from "@/components/Button";
 import Header from "@/components/Header";
+import NavLinks from "@/components/Header/NavLinks";
 import MarkdownCmp from "@/components/MarkdownCmp";
 import StarRating from "@/components/StarRating";
 import { useAuth } from "@/components/AuthContext";
@@ -9,7 +9,6 @@ import { errorMessage } from "@/facades/apiCall/base";
 import Post from "@/models/post";
 import { hasNextPage } from "@/models/page";
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import Comments from "./Comments";
 import "./index.css";
 
@@ -30,7 +29,6 @@ const Blog = (): JSX.Element => {
   const [error, setError] = useState<string | null>(null);
   const { user } = useAuth();
   const loggedIn = isLoggedIn(user);
-  const navigate = useNavigate();
 
   // The list carries excerpts only, so each post of the page is fetched in full.
   const loadPage = async (next: number) => {
@@ -74,17 +72,7 @@ const Blog = (): JSX.Element => {
             <strong>&lt;Blog0xe&gt;</strong>
           </p>
         </div>
-        <div className="z-20 text-sm">
-          Go to &nbsp;
-          <Button
-            onMouseDown={() => {
-              navigate("/");
-            }}
-            className="px-1 py-1.5 mr-1 bg-cyan-900"
-          >
-            Terminal
-          </Button>
-        </div>
+        <NavLinks current="blog" />
       </Header>
     );
   };

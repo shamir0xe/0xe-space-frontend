@@ -22,6 +22,7 @@ enum Commands {
   WHOAMI = "whoami",
   SET_KEY = "set_key",
   KEYS = "keys",
+  LOBBY = "lobby",
   RELOAD = "reload",
   CONFIRM_CODE = "confirm_code",
   RESEND_CODE = "resend_code",

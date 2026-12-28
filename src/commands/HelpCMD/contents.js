@@ -1,3 +1,5 @@
+import { LOBBY_SUBCOMMANDS } from "@/commands/LobbyCMD/args";
+
 const contents = {
   txts: {
     body: "It's a vi-based terminal website! If you are not sure what to do just press 'i' and start typing.",
@@ -27,6 +29,11 @@ const contents = {
         "unrate <id>": "Removes your rating of a post",
       },
       description: "Blog posts, comments and ratings from the terminal",
+    },
+    {
+      name: "lobby",
+      options: LOBBY_SUBCOMMANDS,
+      description: "Chat rooms: list, create and manage lobbies (or use the Lobby tab)",
     },
     {
       name: "socials",

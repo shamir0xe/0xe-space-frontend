@@ -35,6 +35,10 @@ type TerminalResponseType = {
   bridge: React.MutableRefObject<TerminalBridge>;
   secretRef: React.MutableRefObject<boolean>;
   getFocus: () => boolean;
+  /** Rendered before the command history, e.g. a lobby's messages. */
+  children?: React.ReactNode;
+  /** Rendered right above the prompt, e.g. new lobby messages ("you have mail"). */
+  notice?: React.ReactNode;
 };
 
 const Terminal = (props: TerminalResponseType) => {
@@ -65,7 +69,9 @@ const Terminal = (props: TerminalResponseType) => {
         props.bridge.current.focus?.();
       }}
     >
+      {props.children}
       {renderHistory()}
+      {props.notice}
       <div className="h-[50px] table table-fixed border-collapse">
         <div
           className={[

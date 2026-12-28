@@ -26,6 +26,7 @@ import { NavigateFunction } from "react-router-dom";
 import PostCMD from "@/commands/PostCMD";
 import CvCMD from "@/commands/CvCMD";
 import KeysCMD from "@/commands/KeysCMD";
+import LobbyCMD from "@/commands/LobbyCMD";
 
 type UserPropertyType = {
   getUser: () => User;
@@ -87,6 +88,9 @@ const CommandMediator = (
       break;
     case CommandTypes.SET_KEY:
       [output, interactiveChat] = SetKeyCMD(setFocus, ...args);
+      break;
+    case CommandTypes.LOBBY:
+      [output, interactiveChat] = LobbyCMD(navigate, ...args);
       break;
     case CommandTypes.KEYS:
       output = <KeysCMD />;

@@ -1,0 +1,81 @@
+import { useEffect, useRef, useState } from "react";
+import Console from "@/helpers/terminals/viTerminal";
+import { useCursor } from "@/components/CursorContext";
+import { createBridge, keepLineVisible, TerminalBridge } from "./terminalBridge";
+
+export type TerminalHandlers = {
+  /** Enter: the typed line. */
+  onLineEnd: (line: string) => void;
+  /** Ctrl+C: the abandoned line, already cleared. */
+  onInterrupt?: (line: string) => void;
+};
+
+export type TerminalEngine = {
+  press: (e: KeyboardEvent) => void;
+  /** A separate ↑/↓ history, e.g. for the answers of an interactive command. */
+  chatHistoryPush: () => void;
+  chatHistoryPop: () => void;
+  interrupt: () => void;
+};
+
+/**
+ * Runs the vi terminal engine for a page: it reads keys from the document
+ * (and the touch input through the bridge) and renders into terminalRef and
+ * cursorRef, which the page passes to <Terminal>. The handlers may change on
+ * every render; the latest ones are called.
+ */
+const useTerminalEngine = (handlers: TerminalHandlers) => {
+  const terminalRef = useRef<HTMLDivElement>(null);
+  const cursorRef = useRef<HTMLDivElement>(null);
+  const secretRef = useRef<boolean>(false);
+  const bridge = useRef<TerminalBridge>(createBridge());
+  const engine = useRef<TerminalEngine | null>(null);
+  const [animation, setAnimation] = useState<boolean>(true);
+  const { getFocus } = useCursor();
+
+  const handlersRef = useRef(handlers);
+  handlersRef.current = handlers;
+  const getFocusRef = useRef(getFocus);
+  getFocusRef.current = getFocus;
+
+  /** Keeps the line in view, above the on-screen keyboard when it's open. */
+  const showLine = useRef(() => {
+    if (bridge.current.reveal?.()) return;
+    keepLineVisible(terminalRef.current);
+  }).current;
+
+  useEffect(() => {
+    let animationTimeout: ReturnType<typeof setTimeout> | undefined;
+    const delayAnimation = () => {
+      setAnimation(false);
+      clearTimeout(animationTimeout);
+      animationTimeout = setTimeout(() => setAnimation(true), 200);
+    };
+    const [closure, press, chatHistoryPush, chatHistoryPop, setLine, interrupt] = Console({
+      secretRef,
+      ref: terminalRef,
+      cursorRef,
+      onClick: () => {
+        showLine();
+        delayAnimation();
+      },
+      getFocus: () => getFocusRef.current(),
+      onLineChange: (line, cursor) => bridge.current.onLineChange?.(line, cursor),
+      onLineEnd: (line) => handlersRef.current.onLineEnd(line),
+      onInterrupt: (line) => handlersRef.current.onInterrupt?.(line),
+    });
+    bridge.current.setLine = setLine;
+    bridge.current.press = (key) => press({ key } as KeyboardEvent);
+    bridge.current.interrupt = interrupt;
+    engine.current = { press, chatHistoryPush, chatHistoryPop, interrupt };
+    return () => {
+      clearTimeout(animationTimeout);
+      engine.current = null;
+      closure();
+    };
+  }, [showLine]);
+
+  return { terminalRef, cursorRef, secretRef, bridge, engine, animation, showLine, getFocus };
+};
+
+export default useTerminalEngine;
