@@ -40,10 +40,13 @@ export class LoginChat extends Chat {
       this.secretRef.current = false;
       try {
         const session = await AuthAPI.login(this.login ?? "", line);
+        // Cancelled with Ctrl+C while waiting: don't log in after all.
+        if (this.cancelled) return this.renderHistory();
         startSession(this.setUser, session);
         this.state = ChatStates.SUCCESS;
         this.history.push(<div>Successfully logged in</div>);
       } catch (error) {
+        if (this.cancelled) return this.renderHistory();
         this.state = ChatStates.FAILURE;
         this.history.push(<div>{errorMessage(error)}</div>);
       }

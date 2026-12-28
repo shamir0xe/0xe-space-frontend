@@ -3,6 +3,8 @@ import cfg from "@/configs/typings";
 
 let keyPress = null;
 let inProcess = false;
+// Bumped by cancel(); a typing run stops once its number is no longer current.
+let run = 0;
 
 const TypeSetterMediator = class {
   static initialize = (virtualKeyPress) => {
@@ -13,7 +15,8 @@ const TypeSetterMediator = class {
     if (inProcess) return this;
     console.log(`entering this -${command}-`);
     try {
-      this.clear().insertMode().string(command);
+      run += 1;
+      this.clear().insertMode().string(command, run);
     } catch (error) {
       console.log(`error occurred: ${error}`);
     }
@@ -49,9 +52,16 @@ const TypeSetterMediator = class {
     }
   };
 
-  static string = (string) => {
+  /** Stops a command being typed (Ctrl+C); it is never entered. */
+  static cancel = () => {
+    run += 1;
+    inProcess = false;
+  };
+
+  static string = (string, id = run) => {
     // type the string down, letter by letter
     // after entering the whole string, it presses ENTER key
+    if (id !== run) return;
     inProcess = true;
     // console.log(`in the string: ${string}`);
     if (!string || string.trim() === "") {
@@ -60,7 +70,7 @@ const TypeSetterMediator = class {
       return;
     }
     this.press(string[0]);
-    setTimeout(() => this.string(string.slice(1)), cfg.typeDelay);
+    setTimeout(() => this.string(string.slice(1), id), cfg.typeDelay);
   };
 };
 

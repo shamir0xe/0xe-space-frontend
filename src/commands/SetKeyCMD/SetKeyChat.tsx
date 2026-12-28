@@ -68,6 +68,7 @@ export class SetKeyChat extends Chat {
   key: string;
   setFocus: (focus: boolean) => void;
   value: string = "";
+  editor: JSX.Element | null = null;
 
   constructor(setFocus: (focus: boolean) => void, key: string) {
     super();
@@ -78,13 +79,20 @@ export class SetKeyChat extends Chat {
       this.history.push(<KeyUsage given={key} />);
       return;
     }
-    this.history.push(
+    this.editor = (
       <ValueArea
         setGlobalFocus={setFocus}
         initialize={this.initialize.bind(this)}
         onChange={(value) => (this.value = value)}
-      />,
+      />
     );
+    this.history.push(this.editor);
+  }
+
+  /** The editor goes away with Ctrl+C; nothing is saved. */
+  cancel(partial: string = ""): JSX.Element {
+    this.history = this.history.filter((entry) => entry !== this.editor);
+    return super.cancel(partial);
   }
 
   async initialize(): Promise<string> {

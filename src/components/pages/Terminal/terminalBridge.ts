@@ -7,6 +7,8 @@ import { SetLine } from "@/helpers/terminals/viTerminal";
 export type TerminalBridge = {
   setLine: SetLine;
   press: (key: string) => void;
+  /** Ctrl+C: cancels the line and whatever command is running. */
+  interrupt: () => void;
   /** Mirrors the terminal line into the input. */
   onLineChange: ((line: string, cursor: number) => void) | null;
   /** Opens the on-screen keyboard; must run inside a tap handler. */
@@ -18,6 +20,7 @@ export type TerminalBridge = {
 export const createBridge = (): TerminalBridge => ({
   setLine: () => {},
   press: () => {},
+  interrupt: () => {},
   onLineChange: null,
   focus: null,
   reveal: null,

@@ -168,7 +168,7 @@ const MobileInput = ({ bridge, secretRef, getFocus, onFocusChange }: MobileInput
 };
 
 /**
- * Arrow keys phone keyboards lack, shown under the current line while typing.
+ * Arrow keys and Ctrl+C, which phone keyboards lack, shown under the current line while typing.
  * It is part of the page, not pinned to the keyboard: pinning needs the
  * visual viewport, whose updates lag on phones and made the bar flicker.
  */
@@ -188,6 +188,16 @@ export const ArrowBar = ({ bridge }: { bridge: React.MutableRefObject<TerminalBr
         {label}
       </button>
     ))}
+    <button
+      type="button"
+      aria-label="Cancel (Ctrl+C)"
+      className="min-w-11 px-3 py-1.5 rounded bg-gray-700 active:bg-gray-500 text-white text-base leading-none font-mono"
+      onPointerDown={(e) => e.preventDefault()}
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={() => bridge.current.interrupt()}
+    >
+      ^C
+    </button>
   </div>
 );
 

@@ -35,10 +35,13 @@ export class ConfirmCodeChat extends Chat {
       this.history.push(<div>{line}</div>);
       try {
         const session = await AuthAPI.verifyEmail(this.login ?? "", line);
+        // Cancelled with Ctrl+C while waiting: don't log in after all.
+        if (this.cancelled) return this.renderHistory();
         startSession(this.setUser, session);
         this.state = ChatStates.SUCCESS;
         this.history.push(<div>Email confirmed! You're logged in.</div>);
       } catch (error) {
+        if (this.cancelled) return this.renderHistory();
         this.state = ChatStates.FAILURE;
         this.history.push(<div>{errorMessage(error)}</div>);
       }

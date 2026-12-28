@@ -6,17 +6,25 @@ const setup = (opts: { focus?: boolean; secret?: boolean } = {}) => {
   const cursor = document.createElement("div");
   const onLineEnd = vi.fn<(line: string) => void>();
   const onLineChange = vi.fn<(line: string, cursor: number) => void>();
-  const [closure, press, , , setLine] = ViTerminal({
+  const onInterrupt = vi.fn<(line: string) => void>();
+  const [closure, press, , , setLine, interrupt] = ViTerminal({
     secretRef: { current: opts.secret ?? false },
     ref: { current: line },
     cursorRef: { current: cursor },
     getFocus: () => opts.focus ?? true,
     onLineEnd,
     onLineChange,
+    onInterrupt,
   });
   const key = (k: string) => press({ key: k } as KeyboardEvent);
   const type = (text: string) => [...text].forEach(key);
-  return { line, cursor, onLineEnd, onLineChange, closure, key, type, setLine };
+  const ctrlC = (extra: KeyboardEventInit = {}) =>
+    document.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "c", ctrlKey: true, cancelable: true, ...extra }),
+    );
+  return {
+    line, cursor, onLineEnd, onLineChange, onInterrupt, closure, key, type, setLine, interrupt, ctrlC,
+  };
 };
 
 let cleanup: (() => void) | null = null;
@@ -103,5 +111,80 @@ describe("ViTerminal", () => {
     cleanup = t.closure;
     t.setLine("hunter2", 7);
     expect(t.line.textContent).toBe("*******");
+  });
+
+  describe("Ctrl+C", () => {
+    afterEach(() => {
+      window.getSelection()?.removeAllRanges();
+      document.body.innerHTML = "";
+    });
+
+    it("clears the line and reports what was typed", () => {
+      const t = setup();
+      cleanup = t.closure;
+      t.type("ls fo");
+      t.ctrlC();
+      expect(t.onInterrupt).toHaveBeenCalledWith("ls fo");
+      expect(t.line.textContent).toBe("");
+      expect(t.onLineChange).toHaveBeenLastCalledWith("", 0);
+      expect(t.onLineEnd).not.toHaveBeenCalled();
+    });
+
+    it("keeps the abandoned line out of the history", () => {
+      const t = setup();
+      cleanup = t.closure;
+      t.type("help");
+      t.key("Enter");
+      t.type("oops");
+      t.ctrlC();
+      t.key("ArrowUp");
+      expect(t.line.textContent).toBe("help");
+    });
+
+    it("returns to insert mode and drops a half-typed vi command", () => {
+      const t = setup();
+      cleanup = t.closure;
+      t.type("abc");
+      t.key("Escape");
+      t.key("d");
+      t.ctrlC();
+      t.type("x");
+      expect(t.line.textContent).toBe("x");
+    });
+
+    it("works while another component has the focus", () => {
+      const t = setup({ focus: false });
+      cleanup = t.closure;
+      t.ctrlC();
+      expect(t.onInterrupt).toHaveBeenCalledWith("");
+    });
+
+    it("leaves Cmd+C and Ctrl+Shift+C alone", () => {
+      const t = setup();
+      cleanup = t.closure;
+      t.ctrlC({ ctrlKey: false, metaKey: true });
+      t.ctrlC({ shiftKey: true });
+      expect(t.onInterrupt).not.toHaveBeenCalled();
+    });
+
+    it("copies instead when text is selected", () => {
+      const t = setup();
+      cleanup = t.closure;
+      const p = document.createElement("p");
+      p.textContent = "some output";
+      document.body.appendChild(p);
+      window.getSelection()!.selectAllChildren(p);
+      t.ctrlC();
+      expect(t.onInterrupt).not.toHaveBeenCalled();
+    });
+
+    it("can be triggered without a key, e.g. from a button", () => {
+      const t = setup();
+      cleanup = t.closure;
+      t.type("abc");
+      t.interrupt();
+      expect(t.onInterrupt).toHaveBeenCalledWith("abc");
+      expect(t.line.textContent).toBe("");
+    });
   });
 });

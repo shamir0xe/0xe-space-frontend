@@ -1,6 +1,7 @@
 import CommandTypes from "@/commands/types";
 import Terminal from "@/components/pages/Terminal";
-import Console from "@/helpers/terminals/viTerminal";
+import Console, { TERMINAL_INPUT_ATTR } from "@/helpers/terminals/viTerminal";
+import ResponseTypes from "@/mediators/CommandMediator/responses";
 import CommandMediator from "@/mediators/CommandMediator";
 import TypeSetterMediator from "@/mediators/TypeSetterMediator";
 import { useEffect, useRef, useState } from "react";
@@ -44,7 +45,7 @@ const Home = () => {
       if (animationTimeout) clearTimeout(animationTimeout);
       animationTimeout = setTimeout(() => setAnimation(true), 200);
     };
-    const [closure, virtualKeyPress, chatHistoryPush, chatHistoryPop, setLine] = Console(
+    const [closure, virtualKeyPress, chatHistoryPush, chatHistoryPop, setLine, interrupt] = Console(
       {
         secretRef: secretRef,
         ref: terminalRef,
@@ -56,6 +57,34 @@ const Home = () => {
         },
         getFocus: getFocus,
         onLineChange: (line, cursor) => bridge.current.onLineChange?.(line, cursor),
+        onInterrupt: (line: string) => {
+          // Ctrl+C, like in a shell: stop the auto-typing and the running chat,
+          // leave the abandoned line in the output and give a fresh prompt.
+          TypeSetterMediator.cancel();
+          const curChat = chat.current;
+          if (curChat == null) {
+            setCommands((commands) => [...commands, `${line}^C`]);
+            setResponses((responses) => [...responses, ResponseTypes.BLANK()]);
+            return;
+          }
+          const shown = secretRef.current ? "*".repeat(line.length) : line;
+          // Leave an editor first: it hands the keys back to the terminal on blur,
+          // which it can't do once it's gone from the output.
+          const active = document.activeElement;
+          if (
+            active instanceof HTMLElement &&
+            active !== document.body &&
+            !active.hasAttribute(TERMINAL_INPUT_ATTR)
+          ) {
+            active.blur();
+          }
+          chat.current = null;
+          secretRef.current = false;
+          setShowLeading(true);
+          chatHistoryPop();
+          const cancelled = curChat.cancel(shown);
+          setResponses((responses) => [...responses.slice(0, responses.length - 1), cancelled]);
+        },
         onLineEnd: (command: string) => {
           if (chat.current == null) {
             console.log(`command: ${command}`);
@@ -90,6 +119,8 @@ const Home = () => {
             curChat
               .recieve(command)
               .then((res) => {
+                // Cancelled with Ctrl+C meanwhile: the prompt has moved on.
+                if (curChat.cancelled) return;
                 console.log(res);
                 if (curChat.isEnded()) {
                   chat.current = null;
@@ -103,6 +134,7 @@ const Home = () => {
               })
               .catch((e) => {
                 console.log(`exception: ${e}`);
+                if (curChat.cancelled) return;
                 chat.current = null;
                 setShowLeading(true);
                 chatHistoryPop();
@@ -116,6 +148,7 @@ const Home = () => {
 
     bridge.current.setLine = setLine;
     bridge.current.press = (key) => virtualKeyPress({ key } as KeyboardEvent);
+    bridge.current.interrupt = interrupt;
     TypeSetterMediator.initialize(virtualKeyPress);
     // TODO:, remove this
     setTimeout(() => TypeSetterMediator.enter("about_me"), 500);

@@ -48,6 +48,7 @@ export class PostChat extends Chat {
   title: string = "";
   content: string = "";
   editable: boolean = false;
+  editor: JSX.Element | null = null;
 
   constructor(
     setFocus: (focus: boolean) => void,
@@ -102,7 +103,7 @@ export class PostChat extends Chat {
         return;
     }
 
-    this.history.push(
+    this.editor = (
       <ValueArea
         setGlobalFocus={setFocus}
         initialize={this.initialize.bind(this)}
@@ -111,8 +112,15 @@ export class PostChat extends Chat {
           this.content = content;
           this.title = title;
         }}
-      />,
+      />
     );
+    this.history.push(this.editor);
+  }
+
+  /** The editor goes away with Ctrl+C; nothing is saved. */
+  cancel(partial: string = ""): JSX.Element {
+    this.history = this.history.filter((entry) => entry !== this.editor);
+    return super.cancel(partial);
   }
 
   async initialize(): Promise<OnChangeType> {

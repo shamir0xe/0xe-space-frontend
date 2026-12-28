@@ -49,6 +49,7 @@ const fakeBridge = () => {
   const bridge = { current: createBridge() };
   bridge.current.setLine = vi.fn();
   bridge.current.press = vi.fn();
+  bridge.current.interrupt = vi.fn();
   return bridge;
 };
 
@@ -119,7 +120,7 @@ describe("MobileInput", () => {
     const bridge = fakeBridge();
     await render(bridge);
     const buttons = [...el.querySelectorAll<HTMLButtonElement>('[role="toolbar"] button')];
-    expect(buttons.map((b) => b.textContent)).toEqual(["←", "↑", "↓", "→"]);
+    expect(buttons.map((b) => b.textContent)).toEqual(["←", "↑", "↓", "→", "^C"]);
 
     // Taking the focus would close the keyboard.
     const down = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
@@ -127,6 +128,17 @@ describe("MobileInput", () => {
     expect(down.defaultPrevented).toBe(true);
     await act(async () => buttons[1].click());
     expect(bridge.current.press).toHaveBeenLastCalledWith("ArrowUp");
+  });
+
+  it("arrow bar's ^C button interrupts like Ctrl+C", async () => {
+    const bridge = fakeBridge();
+    await render(bridge);
+    const cancel = el.querySelector<HTMLButtonElement>('[aria-label="Cancel (Ctrl+C)"]')!;
+    const down = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
+    cancel.dispatchEvent(down);
+    expect(down.defaultPrevented).toBe(true);
+    await act(async () => cancel.click());
+    expect(bridge.current.interrupt).toHaveBeenCalledTimes(1);
   });
 });
 

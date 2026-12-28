@@ -14,6 +14,8 @@ interface ViTerminalParams {
   onLineEnd?: (line: string) => void;
   /** Called after every change of the line or the cursor (e.g. to mirror it into an input). */
   onLineChange?: (line: string, cursor: number) => void;
+  /** Ctrl+C: called with the abandoned line, after the line was cleared. */
+  onInterrupt?: (line: string) => void;
 }
 
 /** Marks the hidden touch input; its key events are handled by the input itself. */
@@ -22,9 +24,28 @@ export const TERMINAL_INPUT_ATTR = "data-terminal-input";
 /** Replaces the whole line, e.g. with the text of the hidden touch input. */
 export type SetLine = (text: string, cursor: number) => void;
 
+/** Ctrl+C alone; Cmd+C (copy on macOS) and other combinations don't count. */
+export const isInterruptKey = (e: KeyboardEvent): boolean =>
+  !!e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && e.key?.toLowerCase() === "c";
+
+/** Selected text on the page or in a text field: Ctrl+C then copies it instead. */
+const hasSelection = (): boolean => {
+  if ((window.getSelection?.()?.toString() ?? "") !== "") return true;
+  const el = document.activeElement;
+  if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
+    if (el.hasAttribute(TERMINAL_INPUT_ATTR)) return false;
+    try {
+      return el.selectionStart !== el.selectionEnd;
+    } catch {
+      return false; // inputs without a text selection (checkbox, ...)
+    }
+  }
+  return false;
+};
+
 const ViTerminal = (
   params: ViTerminalParams,
-): [() => void, (e: KeyboardEvent) => void, () => void, () => void, SetLine] => {
+): [() => void, (e: KeyboardEvent) => void, () => void, () => void, SetLine, () => void] => {
   const {
     secretRef,
     ref,
@@ -34,6 +55,7 @@ const ViTerminal = (
     onModeChange = () => { },
     onLineEnd = () => { },
     onLineChange = () => { },
+    onInterrupt = () => { },
   } = params;
   let mode = TerminalModes.INSERT;
   let line = "";
@@ -102,7 +124,26 @@ const ViTerminal = (
     updateLine();
   };
 
+  // Like a shell's Ctrl+C: drop the line and any half-typed vi command, and
+  // let the owner stop what is running. Works whoever has the focus.
+  const interrupt = () => {
+    const abandoned = line;
+    line = "";
+    cursorPos = 0;
+    count = "";
+    internalMode = InternalModes.NORMAL;
+    if (mode !== TerminalModes.INSERT) changeTerminalMode(TerminalModes.INSERT);
+    topChatHistory().discard();
+    onInterrupt(abandoned);
+    updateLine();
+  };
+
   const onKeyPress = (e: KeyboardEvent) => {
+    if (isInterruptKey(e) && !hasSelection()) {
+      if (e.preventDefault) e.preventDefault();
+      interrupt();
+      return;
+    }
     if (!getFocus()) return;
     const target = e.target as Element | null | undefined;
     if (target?.hasAttribute?.(TERMINAL_INPUT_ATTR)) return;
@@ -249,7 +290,7 @@ const ViTerminal = (
   };
   closure();
   setup();
-  return [closure, onKeyPress, chatHistoryPush, chatHistoryPop, setLine];
+  return [closure, onKeyPress, chatHistoryPush, chatHistoryPop, setLine, interrupt];
 };
 
 const HTML_ESCAPES: Record<string, string> = {

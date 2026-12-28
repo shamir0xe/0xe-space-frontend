@@ -19,6 +19,13 @@ const HistoryManager = () => {
     col = 0;
   }
 
+  /** Forgets the line being typed and goes back to a fresh one, like Ctrl+C. */
+  const discard = (): void => {
+    history[history.length - 1] = [""];
+    row = history.length - 1;
+    col = 0;
+  }
+
   const stepHistory = (delta: number): string => {
     if (delta == 0) return history[row][col];
     row += delta;
@@ -42,7 +49,7 @@ const HistoryManager = () => {
     return history[row][col];
   }
 
-  return { update, newline, undo, redo, stepHistory }
+  return { update, newline, discard, undo, redo, stepHistory }
 }
 
 export default HistoryManager;
