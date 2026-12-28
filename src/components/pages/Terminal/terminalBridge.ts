@@ -43,3 +43,25 @@ export const scrollNeeded = (line: Span, view: Span, below: number, above = 8): 
   if (line.top - above < view.top) return line.top - above - view.top;
   return 0;
 };
+
+type ViewSize = { width: number; height: number };
+
+// Address bars change the visible height by roughly 50-100px; keyboards by far more.
+export const KEYBOARD_THRESHOLD = 120;
+
+/**
+ * Classifies a settled change of the visible area: "opened" or "closed" for the
+ * on-screen keyboard, or null for anything else (the address bar showing or
+ * hiding while the user scrolls, or a rotation, which also changes the width).
+ */
+export const keyboardChange = (
+  before: ViewSize,
+  after: ViewSize,
+  threshold = KEYBOARD_THRESHOLD,
+): "opened" | "closed" | null => {
+  if (Math.abs(after.width - before.width) > 1) return null;
+  const delta = after.height - before.height;
+  if (delta <= -threshold) return "opened";
+  if (delta >= threshold) return "closed";
+  return null;
+};

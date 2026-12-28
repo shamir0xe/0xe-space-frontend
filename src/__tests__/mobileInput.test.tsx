@@ -2,7 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act } from "react";
 import { createRoot, Root } from "react-dom/client";
 import MobileInput, { ArrowBar } from "@/components/pages/Terminal/MobileInput";
-import { createBridge, scrollNeeded, TerminalBridge } from "@/components/pages/Terminal/terminalBridge";
+import {
+  createBridge,
+  keyboardChange,
+  scrollNeeded,
+  TerminalBridge,
+} from "@/components/pages/Terminal/terminalBridge";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -174,5 +179,90 @@ describe("MobileInput reveal", () => {
     const bridge = fakeBridge();
     await render(bridge);
     expect(bridge.current.reveal!()).toBe(false);
+  });
+});
+
+describe("keyboardChange", () => {
+  const tall = { width: 390, height: 800 };
+
+  it("recognizes the keyboard opening and closing", () => {
+    expect(keyboardChange(tall, { width: 390, height: 450 })).toBe("opened");
+    expect(keyboardChange({ width: 390, height: 450 }, tall)).toBe("closed");
+  });
+
+  it("ignores the address bar showing or hiding", () => {
+    expect(keyboardChange(tall, { width: 390, height: 744 })).toBeNull();
+    expect(keyboardChange({ width: 390, height: 744 }, tall)).toBeNull();
+  });
+
+  it("ignores rotations", () => {
+    expect(keyboardChange(tall, { width: 800, height: 390 })).toBeNull();
+  });
+});
+
+describe("MobileInput and the visible area", () => {
+  const fakeViewport = (width: number, height: number) => {
+    const listeners: Array<() => void> = [];
+    const vv = {
+      width,
+      height,
+      offsetTop: 0,
+      addEventListener: (_: string, fn: () => void) => listeners.push(fn),
+      removeEventListener: vi.fn(),
+    };
+    vi.stubGlobal("visualViewport", vv);
+    const resize = (h: number, w = vv.width) => {
+      vv.height = h;
+      vv.width = w;
+      listeners.forEach((fn) => fn());
+      vi.advanceTimersByTime(200);
+    };
+    return resize;
+  };
+
+  // A focused input whose line is far below the visible area.
+  const setupHiddenLine = async (onFocusChange?: (focused: boolean) => void) => {
+    const scrollBy = vi.fn();
+    vi.stubGlobal("scrollBy", scrollBy);
+    const resize = fakeViewport(390, 800);
+    const bridge = fakeBridge();
+    const input = (await render(bridge, false, onFocusChange))!;
+    await act(async () => input.focus());
+    vi.advanceTimersByTime(400); // the focus-time reveal
+    scrollBy.mockClear();
+    input.getBoundingClientRect = () => ({ top: 2000, bottom: 2020 }) as DOMRect;
+    return { scrollBy, resize, input };
+  };
+
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it("scrolls the line into view when the keyboard opens", async () => {
+    const { scrollBy, resize } = await setupHiddenLine();
+    resize(450);
+    expect(scrollBy).toHaveBeenCalledTimes(1);
+  });
+
+  it("doesn't pull the page back when the address bar changes while scrolling", async () => {
+    const { scrollBy, resize } = await setupHiddenLine();
+    resize(744);
+    resize(800);
+    expect(scrollBy).not.toHaveBeenCalled();
+  });
+
+  it("doesn't scroll on a keyboard resize right after the user scrolled", async () => {
+    const { scrollBy, resize } = await setupHiddenLine();
+    window.dispatchEvent(new Event("touchmove"));
+    resize(450);
+    expect(scrollBy).not.toHaveBeenCalled();
+  });
+
+  it("unfocuses the input when the keyboard closes without a blur (Android back)", async () => {
+    const onFocusChange = vi.fn<(focused: boolean) => void>();
+    const { resize, input } = await setupHiddenLine(onFocusChange);
+    resize(450);
+    await act(async () => resize(800));
+    expect(document.activeElement).not.toBe(input);
+    expect(onFocusChange).toHaveBeenLastCalledWith(false);
   });
 });

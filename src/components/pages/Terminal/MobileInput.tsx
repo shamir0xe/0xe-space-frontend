@@ -1,7 +1,7 @@
 import { TERMINAL_INPUT_ATTR } from "@/helpers/terminals/viTerminal";
 import Keys from "@/helpers/terminals/viTerminal/keys";
 import React, { useEffect, useRef, useState } from "react";
-import { isTouchDevice, scrollNeeded, TerminalBridge } from "./terminalBridge";
+import { isTouchDevice, keyboardChange, scrollNeeded, TerminalBridge } from "./terminalBridge";
 
 const ARROWS: Array<[string, string, string]> = [
   [Keys.ARROW_LEFT, "←", "Move left"],
@@ -14,6 +14,8 @@ const ARROWS: Array<[string, string, string]> = [
 const BAR_SPACE = 56;
 // The keyboard resizes the viewport in several steps (opening, suggestion row).
 const RESIZE_SETTLE_MS = 150;
+// Automatic scrolls wait this long after the user's own scrolling.
+const USER_SCROLL_GRACE_MS = 1000;
 
 type MobileInputProps = {
   bridge: React.MutableRefObject<TerminalBridge>;
@@ -70,14 +72,36 @@ const MobileInput = ({ bridge, secretRef, getFocus, onFocusChange }: MobileInput
     };
     b.reveal = reveal;
 
-    // Keep the line above the keyboard once it has stopped changing size.
+    // The visible area also changes while the user scrolls (the address bar
+    // shows and hides), so only a keyboard opening scrolls the line into view,
+    // and never right after the user's own scrolling.
+    let userScrolledAt = 0;
+    const onUserScroll = () => {
+      userScrolledAt = Date.now();
+    };
+    const userIsScrolling = () => Date.now() - userScrolledAt < USER_SCROLL_GRACE_MS;
+
     const vv = window.visualViewport;
+    const size = () => ({ width: vv?.width ?? 0, height: vv?.height ?? 0 });
+    let settled = size();
     let settle: ReturnType<typeof setTimeout> | undefined;
     const onResize = () => {
       clearTimeout(settle);
-      settle = setTimeout(reveal, RESIZE_SETTLE_MS);
+      settle = setTimeout(() => {
+        const now = size();
+        const change = keyboardChange(settled, now);
+        settled = now;
+        if (change === "opened" && !userIsScrolling()) {
+          reveal();
+        } else if (change === "closed" && isActive()) {
+          // Android's back button hides the keyboard but keeps the focus.
+          inputRef.current?.blur();
+        }
+      }, RESIZE_SETTLE_MS);
     };
     vv?.addEventListener("resize", onResize);
+    window.addEventListener("touchmove", onUserScroll, { passive: true });
+    window.addEventListener("wheel", onUserScroll, { passive: true });
 
     return () => {
       b.onLineChange = null;
@@ -85,6 +109,8 @@ const MobileInput = ({ bridge, secretRef, getFocus, onFocusChange }: MobileInput
       b.reveal = null;
       clearTimeout(settle);
       vv?.removeEventListener("resize", onResize);
+      window.removeEventListener("touchmove", onUserScroll);
+      window.removeEventListener("wheel", onUserScroll);
     };
   }, [enabled, bridge, secretRef, getFocus]);
 
