@@ -118,13 +118,13 @@ describe("MobileInput", () => {
     const bridge = fakeBridge();
     await render(bridge);
     const buttons = [...el.querySelectorAll<HTMLButtonElement>('[role="toolbar"] button')];
-    expect(buttons.map((b) => b.textContent)).toEqual(["←", "→", "↑", "↓"]);
+    expect(buttons.map((b) => b.textContent)).toEqual(["←", "↑", "↓", "→"]);
 
     // Taking the focus would close the keyboard.
     const down = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
-    buttons[2].dispatchEvent(down);
+    buttons[1].dispatchEvent(down);
     expect(down.defaultPrevented).toBe(true);
-    await act(async () => buttons[2].click());
+    await act(async () => buttons[1].click());
     expect(bridge.current.press).toHaveBeenLastCalledWith("ArrowUp");
   });
 });

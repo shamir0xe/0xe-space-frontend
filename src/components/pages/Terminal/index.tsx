@@ -56,7 +56,7 @@ const Terminal = (props: TerminalResponseType) => {
   };
   return (
     <section
-      className={`relative my-12 mx-auto w-full sm:w-11/12 ${classes.Section}`}
+      className={`relative my-12 mx-auto w-full px-3 sm:px-0 sm:w-11/12 ${classes.Section}`}
       ref={props.containerRef}
       // On touch screens a tap on the terminal opens the keyboard (no-op on desktop).
       onClick={(e) => {

@@ -5,9 +5,9 @@ import { isTouchDevice, keyboardChange, scrollNeeded, TerminalBridge } from "./t
 
 const ARROWS: Array<[string, string, string]> = [
   [Keys.ARROW_LEFT, "←", "Move left"],
-  [Keys.ARROW_RIGHT, "→", "Move right"],
   [Keys.ARROW_UP, "↑", "Previous command"],
   [Keys.ARROW_DOWN, "↓", "Next command"],
+  [Keys.ARROW_RIGHT, "→", "Move right"],
 ];
 
 // Height of the arrow bar under the line plus a small gap, kept free above the keyboard.
