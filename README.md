@@ -4,7 +4,7 @@ A personal portfolio website built as an interactive terminal. Navigate with Uni
 
 ## Features
 
-- **VI-mode terminal** — INSERT/NORMAL modes, word motions (`w`, `b`, `e`), `d`/`c` operators, `r` replace, undo/redo, command history, numeric count multipliers (`3w`, `2dd`)
+- **VI-mode terminal** — INSERT/NORMAL/VISUAL modes shown as `-- INSERT --` under the prompt (and a bar cursor while inserting), word motions (`w`, `b`, `e`), `d`/`c`/`y` operators, `v` to select then `d`/`c`/`y`, `p`/`P` to paste what was deleted or copied, `r` replace, undo/redo, command history, numeric count multipliers (`3w`, `2dd`)
 - **Blog** — list, create, edit, and delete posts (markdown, with syntax highlighting)
 - **CV** — rendered as markdown or in a Star Wars crawl (`cv sw`), downloadable as PDF
 - **Authentication** — login, register with email confirmation, resend code, logout

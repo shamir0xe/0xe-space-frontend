@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import Console from "@/helpers/terminals/viTerminal";
+import TerminalModes from "@/helpers/terminals/viTerminal/modes";
 import { useCursor } from "@/components/CursorContext";
 import { createBridge, keepLineVisible, TerminalBridge } from "./terminalBridge";
 
@@ -31,6 +32,7 @@ const useTerminalEngine = (handlers: TerminalHandlers) => {
   const bridge = useRef<TerminalBridge>(createBridge());
   const engine = useRef<TerminalEngine | null>(null);
   const [animation, setAnimation] = useState<boolean>(true);
+  const [mode, setMode] = useState<TerminalModes>(TerminalModes.INSERT);
   const { getFocus } = useCursor();
 
   const handlersRef = useRef(handlers);
@@ -60,6 +62,7 @@ const useTerminalEngine = (handlers: TerminalHandlers) => {
         delayAnimation();
       },
       getFocus: () => getFocusRef.current(),
+      onModeChange: setMode,
       onLineChange: (line, cursor) => bridge.current.onLineChange?.(line, cursor),
       onLineEnd: (line) => handlersRef.current.onLineEnd(line),
       onInterrupt: (line) => handlersRef.current.onInterrupt?.(line),
@@ -75,7 +78,7 @@ const useTerminalEngine = (handlers: TerminalHandlers) => {
     };
   }, [showLine]);
 
-  return { terminalRef, cursorRef, secretRef, bridge, engine, animation, showLine, getFocus };
+  return { terminalRef, cursorRef, secretRef, bridge, engine, animation, mode, showLine, getFocus };
 };
 
 export default useTerminalEngine;

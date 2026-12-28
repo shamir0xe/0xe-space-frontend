@@ -3,7 +3,21 @@ import React, { useEffect, useState } from "react";
 import { appendConditionalClass } from "@/helpers/utils";
 import { useAuth } from "@/components/AuthContext";
 import MobileInput, { ArrowBar } from "./MobileInput";
-import { TerminalBridge } from "./terminalBridge";
+import { isTouchDevice, TerminalBridge } from "./terminalBridge";
+import TerminalModes from "@/helpers/terminals/viTerminal/modes";
+
+const MODE_COLORS: Record<TerminalModes, string> = {
+  [TerminalModes.INSERT]: "text-emerald-400",
+  [TerminalModes.NORMAL]: "text-sky-400",
+  [TerminalModes.VISUAL]: "text-amber-400",
+};
+
+/** Vim's "-- INSERT --" line. Phones type in insert mode only, so they don't get it. */
+export const ModeLine = ({ mode }: { mode: TerminalModes }) => (
+  <div role="status" aria-label={`${mode.toLowerCase()} mode`} className={`${classes.ModeLine} ${MODE_COLORS[mode]}`}>
+    -- {mode} --
+  </div>
+);
 
 type CommandResponseType = {
   command: string;
@@ -39,11 +53,15 @@ type TerminalResponseType = {
   children?: React.ReactNode;
   /** Rendered right above the prompt, e.g. new lobby messages ("you have mail"). */
   notice?: React.ReactNode;
+  /** The vi mode: shapes the cursor; the mode line shows while showMode is set. */
+  mode?: TerminalModes;
+  showMode?: boolean;
 };
 
 const Terminal = (props: TerminalResponseType) => {
   const [usernameWidth, setUsernameWidth] = useState<string>("w-[5ch]");
   const [typing, setTyping] = useState(false);
+  const [touch] = useState(isTouchDevice);
   const { user } = useAuth();
 
   useEffect(() => {
@@ -96,11 +114,10 @@ const Terminal = (props: TerminalResponseType) => {
         <div className={classes.Wrapper}>
           <div className={classes.CurrentLine} ref={props.terminal} />
           <div
-            className={appendConditionalClass(
-              !props.cursorStatus,
-              classes.StopAnimation,
-              classes.Cursor,
-            )}
+            className={[
+              appendConditionalClass(!props.cursorStatus, classes.StopAnimation, classes.Cursor),
+              props.mode === TerminalModes.INSERT ? classes.CursorBar : "",
+            ].join(" ")}
             ref={props.cursor}
           />
           <MobileInput
@@ -111,6 +128,7 @@ const Terminal = (props: TerminalResponseType) => {
           />
         </div>
       </div>
+      {props.mode && props.showMode && !touch && <ModeLine mode={props.mode} />}
       {typing && <ArrowBar bridge={props.bridge} />}
     </section>
   );

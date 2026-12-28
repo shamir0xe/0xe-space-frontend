@@ -25,7 +25,7 @@ const Home = () => {
   const { focus, getFocus, setFocus } = useCursor();
   const navigate = useNavigate();
 
-  const { terminalRef, cursorRef, secretRef, bridge, engine, animation, showLine } =
+  const { terminalRef, cursorRef, secretRef, bridge, engine, animation, mode, showLine } =
     useTerminalEngine({
       onInterrupt: (line: string) => {
         // Ctrl+C, like in a shell: stop the auto-typing and the running chat,
@@ -165,6 +165,8 @@ const Home = () => {
         secretRef={secretRef}
         getFocus={getFocus}
         notice={<LobbyNotice />}
+        mode={mode}
+        showMode={focus}
       />
     </div>
   );

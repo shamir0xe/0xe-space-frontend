@@ -83,7 +83,7 @@ const Room = () => {
     setEntries((list) => [...list, { kind: "note", key: `note#${noteSeq}`, node }]);
   }, []);
 
-  const { terminalRef, cursorRef, secretRef, bridge, animation, showLine, getFocus } =
+  const { terminalRef, cursorRef, secretRef, bridge, animation, mode, showLine, getFocus } =
     useTerminalEngine({
       onLineEnd: (line) => handleLine(line),
       onInterrupt: (line) => {
@@ -362,6 +362,8 @@ const Room = () => {
         secretRef={secretRef}
         getFocus={getFocus}
         notice={<LobbyNotice />}
+        mode={mode}
+        showMode={focus}
       >
         <div ref={topRef} />
         {error && (

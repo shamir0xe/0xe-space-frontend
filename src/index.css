@@ -74,3 +74,9 @@ p {
   text-indent: var(--size-3);
   text-align: left;
 }
+
+/* Visual mode's selection in the terminal line (rendered by the vi engine). */
+[data-vi-selection] {
+  background-color: #f59e0b;
+  color: #111827;
+}

@@ -55,3 +55,16 @@
 		opacity: 0;
 	}
 }
+
+/* Insert mode: a thin bar instead of the block. */
+.CursorBar {
+	width: 2px;
+}
+
+.ModeLine {
+	font-size: 0.75rem;
+	line-height: 1rem;
+	padding-top: 0.25rem;
+	text-align: left;
+	white-space: nowrap;
+}

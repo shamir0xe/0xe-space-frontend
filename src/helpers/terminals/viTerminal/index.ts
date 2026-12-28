@@ -62,6 +62,10 @@ const ViTerminal = (
   let count = "";
   let cursorPos = 0;
   let internalMode = InternalModes.NORMAL;
+  // Visual mode: the selection runs from anchor to the cursor, both included.
+  let anchor = 0;
+  // What d, c, x and y took last; p and P paste it.
+  let register = "";
   const historyManagers = [HistoryManager()];
   const chatHistoryPush = () => {
     historyManagers.push(HistoryManager());
@@ -81,11 +85,32 @@ const ViTerminal = (
       if (secretRef.current) {
         ref.current.innerHTML = asterisk(line.length);
       } else {
-        ref.current.innerHTML = stringToHtml(line);
+        const [start, end] = selection();
+        ref.current.innerHTML =
+          end > start
+            ? stringToHtml(line.slice(0, start)) +
+              `<span ${VI_SELECTION_ATTR}>${stringToHtml(line.slice(start, end))}</span>` +
+              stringToHtml(line.slice(end))
+            : stringToHtml(line);
         topChatHistory().update(line);
       }
     }
     onLineChange(line, cursorPos);
+  };
+
+  /** The selected range [start, end) in visual mode, else an empty one. */
+  const selection = (): [number, number] => {
+    if (mode !== TerminalModes.VISUAL) return [0, 0];
+    const start = Math.min(anchor, cursorPos);
+    const end = Math.min(Math.max(anchor, cursorPos) + 1, line.length);
+    return [start, Math.max(start, end)];
+  };
+
+  /** Removes [from, to) from the line into the register. */
+  const cut = (from: number, to: number) => {
+    if (from > to) [from, to] = [to, from];
+    if (to > from) register = line.slice(from, to);
+    [line, cursorPos] = viDelete(line, from, to);
   };
 
   const asterisk = (len: number): string => {
@@ -97,12 +122,18 @@ const ViTerminal = (
   const internalAction = (alterPos: number): void => {
     switch (internalMode) {
       case InternalModes.DELETE:
-        [line, cursorPos] = viDelete(line, cursorPos, alterPos);
+        cut(cursorPos, alterPos);
         break;
       case InternalModes.DELETE_INSERT:
-        [line, cursorPos] = viDelete(line, cursorPos, alterPos);
+        cut(cursorPos, alterPos);
         mode = TerminalModes.INSERT;
         onModeChange(mode);
+        break;
+      case InternalModes.YANK:
+        if (alterPos !== cursorPos) {
+          register = line.slice(Math.min(cursorPos, alterPos), Math.max(cursorPos, alterPos));
+        }
+        cursorPos = Math.min(cursorPos, alterPos);
         break;
       default:
         cursorPos = alterPos;
@@ -154,6 +185,7 @@ const ViTerminal = (
       // clear the line and execute the commands
       if (secretRef.current == false) topChatHistory().newline(line);
       onLineEnd(line);
+      if (mode === TerminalModes.VISUAL) changeTerminalMode(TerminalModes.NORMAL);
       line = "";
       cursorPos = 0;
       internalMode = InternalModes.NORMAL;
@@ -241,7 +273,7 @@ const ViTerminal = (
           internalAction(cursorPos + cnt);
         } else if (lowerCasedKey === Keys.x) {
           // [x/X]
-          [line, cursorPos] = viDelete(line, cursorPos, cursorPos + cnt);
+          cut(cursorPos, Math.min(cursorPos + cnt, line.length));
         } else if ((e.ctrlKey || e.metaKey) && lowerCasedKey == Keys.r) {
           // redo
           if (e.preventDefault) e.preventDefault();
@@ -252,6 +284,7 @@ const ViTerminal = (
         } else if (lowerCasedKey === Keys.d) {
           // [d/D]
           if (internalMode === InternalModes.DELETE) {
+            if (line) register = line;
             line = "";
             cursorPos = 0;
             internalMode = InternalModes.NORMAL;
@@ -261,6 +294,30 @@ const ViTerminal = (
         } else if (lowerCasedKey === Keys.c) {
           // [c/C]
           internalMode = InternalModes.DELETE_INSERT;
+        } else if (e.key === Keys.v) {
+          // [v]: select from here with the motions
+          anchor = Math.min(cursorPos, Math.max(line.length - 1, 0));
+          cursorPos = anchor;
+          changeTerminalMode(TerminalModes.VISUAL);
+          count = "";
+        } else if (e.key === Keys.y) {
+          // [y]: copy with a motion (yw, ye, y$); yy copies the line
+          if (internalMode === InternalModes.YANK) {
+            register = line;
+            internalMode = InternalModes.NORMAL;
+            count = "";
+          } else {
+            internalMode = InternalModes.YANK;
+          }
+        } else if (lowerCasedKey === Keys.p) {
+          // [p/P]: paste after / before the cursor
+          if (register) {
+            const at = e.key === Keys.p && line.length > 0 ? cursorPos + 1 : cursorPos;
+            const text = register.repeat(cnt);
+            line = line.slice(0, at) + text + line.slice(at);
+            cursorPos = at + text.length - 1;
+          }
+          count = "";
         } else if (lowerCasedKey === Keys.HAT || e.key === Keys.ZERO) {
           // [^/0]: go to beining of the line
           internalAction(0);
@@ -287,6 +344,49 @@ const ViTerminal = (
         updateLine();
         break;
       }
+      case TerminalModes.VISUAL: {
+        const castedCount = Number(count);
+        const cnt = isNaN(castedCount) || castedCount == 0 ? 1 : castedCount;
+        const key = e.key.toLowerCase();
+        const last = Math.max(line.length - 1, 0);
+        const [start, end] = selection();
+        let target: number | null = null;
+        if (e.key === Keys.ESCAPE || e.key === Keys.v) {
+          changeTerminalMode(TerminalModes.NORMAL);
+        } else if (key === Keys.d || key === Keys.x) {
+          cut(start, end);
+          cursorPos = Math.min(cursorPos, Math.max(line.length - 1, 0));
+          changeTerminalMode(TerminalModes.NORMAL);
+        } else if (key === Keys.c) {
+          cut(start, end);
+          changeTerminalMode(TerminalModes.INSERT);
+        } else if (key === Keys.y) {
+          if (end > start) register = line.slice(start, end);
+          cursorPos = start;
+          changeTerminalMode(TerminalModes.NORMAL);
+        } else if (isNumber(e.key) && !(e.key === Keys.ZERO && count === "")) {
+          count += e.key;
+          break;
+        } else if (key === Keys.h || e.key === Keys.ARROW_LEFT) {
+          target = cursorPos - cnt;
+        } else if (key === Keys.l || e.key === Keys.ARROW_RIGHT) {
+          target = cursorPos + cnt;
+        } else if (key === Keys.w) {
+          target = viNextWordStart(line, cursorPos, cnt);
+        } else if (key === Keys.b) {
+          target = viWord(line, cursorPos, -cnt);
+        } else if (key === Keys.e) {
+          target = viWord(line, cursorPos, cnt);
+        } else if (key === Keys.HAT || e.key === Keys.ZERO) {
+          target = 0;
+        } else if (key === Keys.DOLLOR) {
+          target = last;
+        }
+        if (target !== null) cursorPos = Math.max(0, Math.min(target, last));
+        count = "";
+        updateLine();
+        break;
+      }
       default:
         break;
     }
@@ -301,6 +401,9 @@ const ViTerminal = (
   setup();
   return [closure, onKeyPress, chatHistoryPush, chatHistoryPop, setLine, interrupt];
 };
+
+/** Marks the selected text of visual mode in the rendered line. */
+export const VI_SELECTION_ATTR = "data-vi-selection";
 
 const HTML_ESCAPES: Record<string, string> = {
   " ": "&nbsp;",
@@ -323,6 +426,7 @@ const InternalModes = {
   REPLACE: "replace",
   DELETE: "delete",
   DELETE_INSERT: "deleteInsert",
+  YANK: "yank",
 };
 
 export default ViTerminal;

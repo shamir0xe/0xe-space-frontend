@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import ViTerminal, { TERMINAL_INPUT_ATTR } from "@/helpers/terminals/viTerminal";
+import ViTerminal, { TERMINAL_INPUT_ATTR, VI_SELECTION_ATTR } from "@/helpers/terminals/viTerminal";
+import TerminalModes from "@/helpers/terminals/viTerminal/modes";
 
 const setup = (opts: { focus?: boolean; secret?: boolean } = {}) => {
   const line = document.createElement("div");
@@ -7,6 +8,7 @@ const setup = (opts: { focus?: boolean; secret?: boolean } = {}) => {
   const onLineEnd = vi.fn<(line: string) => void>();
   const onLineChange = vi.fn<(line: string, cursor: number) => void>();
   const onInterrupt = vi.fn<(line: string) => void>();
+  const onModeChange = vi.fn<(mode: TerminalModes) => void>();
   const [closure, press, , , setLine, interrupt] = ViTerminal({
     secretRef: { current: opts.secret ?? false },
     ref: { current: line },
@@ -15,6 +17,7 @@ const setup = (opts: { focus?: boolean; secret?: boolean } = {}) => {
     onLineEnd,
     onLineChange,
     onInterrupt,
+    onModeChange,
   });
   const key = (k: string) => press({ key: k } as KeyboardEvent);
   const type = (text: string) => [...text].forEach(key);
@@ -23,7 +26,7 @@ const setup = (opts: { focus?: boolean; secret?: boolean } = {}) => {
       new KeyboardEvent("keydown", { key: "c", ctrlKey: true, cancelable: true, ...extra }),
     );
   return {
-    line, cursor, onLineEnd, onLineChange, onInterrupt, closure, key, type, setLine, interrupt, ctrlC,
+    line, cursor, onLineEnd, onLineChange, onInterrupt, onModeChange, closure, key, type, setLine, interrupt, ctrlC,
   };
 };
 
@@ -235,6 +238,134 @@ describe("ViTerminal", () => {
       const t = onLine("foo bar", 0);
       t.type("cequx");
       expect(t.line.textContent).toBe("qux\u00a0bar");
+    });
+  });
+
+  describe("modes", () => {
+    it("reports every mode change", () => {
+      const t = setup();
+      cleanup = t.closure;
+      t.type("abc");
+      t.key("Escape");
+      expect(t.onModeChange).toHaveBeenLastCalledWith(TerminalModes.NORMAL);
+      t.key("v");
+      expect(t.onModeChange).toHaveBeenLastCalledWith(TerminalModes.VISUAL);
+      t.key("Escape");
+      expect(t.onModeChange).toHaveBeenLastCalledWith(TerminalModes.NORMAL);
+      t.key("A");
+      expect(t.onModeChange).toHaveBeenLastCalledWith(TerminalModes.INSERT);
+      t.key("Escape");
+      t.ctrlC();
+      expect(t.onModeChange).toHaveBeenLastCalledWith(TerminalModes.INSERT);
+    });
+  });
+
+  describe("visual mode", () => {
+    const onLine = (text: string, at: number) => {
+      const t = setup();
+      cleanup = t.closure;
+      t.type(text);
+      t.key("Escape");
+      t.key("0");
+      for (let i = 0; i < at; i++) t.key("l");
+      return t;
+    };
+    const selected = (t: ReturnType<typeof setup>) =>
+      t.line.querySelector(`[${VI_SELECTION_ATTR}]`)?.textContent ?? "";
+
+    it("highlights from where v was pressed to the cursor, in both directions", () => {
+      const t = onLine("foo bar baz", 4);
+      t.key("v");
+      expect(selected(t)).toBe("b");
+      t.key("e");
+      expect(selected(t)).toBe("bar");
+      t.type("bb");
+      expect(selected(t)).toBe("foo\u00a0b");
+      t.key("Escape");
+      expect(selected(t)).toBe("");
+      expect(t.line.textContent).toBe("foo\u00a0bar\u00a0baz");
+    });
+
+    it("d deletes the selection", () => {
+      const t = onLine("foo bar baz", 4);
+      t.type("ved");
+      expect(t.line.textContent).toBe("foo\u00a0\u00a0baz");
+      expect(t.onModeChange).toHaveBeenLastCalledWith(TerminalModes.NORMAL);
+    });
+
+    it("c changes the selection", () => {
+      const t = onLine("foo bar baz", 4);
+      t.type("vecqux");
+      expect(t.line.textContent).toBe("foo\u00a0qux\u00a0baz");
+    });
+
+    it("y copies the selection and p pastes it after the cursor", () => {
+      const t = onLine("foo bar", 0);
+      t.type("vey");
+      expect(t.line.textContent).toBe("foo\u00a0bar");
+      t.key("$");
+      t.key("p");
+      expect(t.line.textContent).toBe("foo\u00a0barfoo");
+    });
+
+    it("$ and counts move the selection, and markup stays text", () => {
+      const t = onLine("a <b> c", 0);
+      t.type("2l");
+      t.type("v$");
+      expect(selected(t)).toBe("<b>\u00a0c");
+      expect(t.line.querySelector("b")).toBeNull();
+    });
+
+    it("Enter runs the line and leaves visual mode", () => {
+      const t = onLine("help", 0);
+      t.key("v");
+      t.key("Enter");
+      expect(t.onLineEnd).toHaveBeenCalledWith("help");
+      expect(t.onModeChange).toHaveBeenLastCalledWith(TerminalModes.NORMAL);
+    });
+  });
+
+  describe("register", () => {
+    const onLine = (text: string, at: number) => {
+      const t = setup();
+      cleanup = t.closure;
+      t.type(text);
+      t.key("Escape");
+      t.key("0");
+      for (let i = 0; i < at; i++) t.key("l");
+      return t;
+    };
+
+    it("dw then P puts the word back", () => {
+      const t = onLine("foo bar", 0);
+      t.type("dw");
+      expect(t.line.textContent).toBe("bar");
+      t.key("P");
+      expect(t.line.textContent).toBe("foo\u00a0bar");
+    });
+
+    it("ye copies without changing the line, and 2p pastes twice", () => {
+      const t = onLine("ab cd", 0);
+      t.type("ye");
+      expect(t.line.textContent).toBe("ab\u00a0cd");
+      t.key("$");
+      t.type("2p");
+      expect(t.line.textContent).toBe("ab\u00a0cdabab");
+    });
+
+    it("x and dd fill the register too", () => {
+      const t = onLine("xyz", 0);
+      t.key("x");
+      t.key("p");
+      expect(t.line.textContent).toBe("yxz");
+      t.type("ddP");
+      expect(t.line.textContent).toBe("yxz");
+    });
+
+    it("p does nothing before anything was copied", () => {
+      const t = onLine("abc", 0);
+      t.key("p");
+      expect(t.line.textContent).toBe("abc");
     });
   });
 
