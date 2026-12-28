@@ -25,6 +25,7 @@ import CodeforcesCMD from "@/commands/CodeforcesCMD";
 import { NavigateFunction } from "react-router-dom";
 import PostCMD from "@/commands/PostCMD";
 import CvCMD from "@/commands/CvCMD";
+import KeysCMD from "@/commands/KeysCMD";
 
 type UserPropertyType = {
   getUser: () => User;
@@ -87,6 +88,9 @@ const CommandMediator = (
     case CommandTypes.SET_KEY:
       [output, interactiveChat] = SetKeyCMD(setFocus, ...args);
       break;
+    case CommandTypes.KEYS:
+      output = <KeysCMD />;
+      break;
     case CommandTypes.REGISTER:
       [output, interactiveChat] = RegisterCMD(secretRef);
       break;
@@ -113,7 +117,7 @@ const CommandMediator = (
       break;
     case CommandTypes.HELP:
     case CommandTypes.LS:
-      output = HelpCMD(...args);
+      output = HelpCMD(getUser(), ...args);
       break;
     case CommandTypes.CLEAR:
       output = ResponseTypes.CLEAR();

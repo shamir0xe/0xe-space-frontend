@@ -39,7 +39,8 @@ A personal portfolio website built as an interactive terminal. Navigate with Uni
 | `reset_password` | Set a new password with the reset code |
 | `whoami` | Show current user |
 | `logout` | Sign out |
-| `set_key <key>` | Update a backend config key (admin) |
+| `set_key <key>` | Edit a site setting: `about_me`, `cv`, `github`, `twitter`, `youtube`, `leetcode`, `codeforces`, `topcoder` (admin) |
+| `keys` | List all stored keys with visibility, last update and a preview (admin) |
 | `clear` | Clear the terminal |
 | `reload` | Reload the page |
 

@@ -2,6 +2,9 @@ import { GeneralAPI } from "@/facades/apiCall";
 import { errorMessage } from "@/facades/apiCall/base";
 import { Chat, ChatStates } from "@/helpers/chat/Chat";
 import { useEffect, useState } from "react";
+import { isEditableKey } from "./keys";
+import KeyUsage from "./KeyUsage";
+
 
 type ValueAreaProps = {
   setGlobalFocus: (focus: boolean) => void;
@@ -64,25 +67,15 @@ const ValueArea = ({
 export class SetKeyChat extends Chat {
   key: string;
   setFocus: (focus: boolean) => void;
-  availableKeys = [
-    "about_me",
-    "twitter",
-    "youtube",
-    "topcoder",
-    "codeforces",
-    "github",
-    "leetcode",
-    "cv",
-  ];
   value: string = "";
 
   constructor(setFocus: (focus: boolean) => void, key: string) {
     super();
     this.key = key;
     this.setFocus = setFocus;
-    if (!this.availableKeys.includes(key)) {
+    if (!isEditableKey(key)) {
       this.state = ChatStates.FAILURE;
-      this.history.push(<div className="text-left">Invalid Key</div>);
+      this.history.push(<KeyUsage given={key} />);
       return;
     }
     this.history.push(
