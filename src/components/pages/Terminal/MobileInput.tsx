@@ -10,7 +10,7 @@ const ARROWS: Array<[string, string, string]> = [
   [Keys.ARROW_DOWN, "↓", "Next command"],
 ];
 
-// Height of the arrow bar plus a small gap, kept free above the keyboard.
+// Height of the arrow bar under the line plus a small gap, kept free above the keyboard.
 const BAR_SPACE = 56;
 // The keyboard resizes the viewport in several steps (opening, suggestion row).
 const RESIZE_SETTLE_MS = 150;
@@ -19,6 +19,8 @@ type MobileInputProps = {
   bridge: React.MutableRefObject<TerminalBridge>;
   secretRef: React.MutableRefObject<boolean>;
   getFocus: () => boolean;
+  /** Reports whether the input (and so the keyboard) is active. */
+  onFocusChange?: (focused: boolean) => void;
 };
 
 /**
@@ -28,26 +30,9 @@ type MobileInputProps = {
  * So the input's text is the source of truth and is copied into the terminal
  * line on every change; keys the terminal changes itself are mirrored back.
  */
-const MobileInput = ({ bridge, secretRef, getFocus }: MobileInputProps) => {
+const MobileInput = ({ bridge, secretRef, getFocus, onFocusChange }: MobileInputProps) => {
   const [enabled] = useState(isTouchDevice);
-  const [focused, setFocused] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
-  const barRef = useRef<HTMLDivElement>(null);
-  const frame = useRef(0);
-
-  // Pins the arrow bar to the top of the keyboard. It writes the style directly,
-  // at most once per frame: going through React state lagged behind scrolling.
-  const placeBar = () => {
-    cancelAnimationFrame(frame.current);
-    frame.current = requestAnimationFrame(() => {
-      const bar = barRef.current;
-      const vv = window.visualViewport;
-      if (!bar || !vv) return;
-      bar.style.bottom = "auto";
-      bar.style.top = `${vv.offsetTop + vv.height}px`;
-      bar.style.transform = "translateY(-100%)";
-    });
-  };
 
   useEffect(() => {
     if (!enabled) return;
@@ -85,33 +70,23 @@ const MobileInput = ({ bridge, secretRef, getFocus }: MobileInputProps) => {
     };
     b.reveal = reveal;
 
-    // Keep the arrow bar on top of the keyboard, and the line above both once
-    // the keyboard has stopped changing size.
+    // Keep the line above the keyboard once it has stopped changing size.
     const vv = window.visualViewport;
     let settle: ReturnType<typeof setTimeout> | undefined;
     const onResize = () => {
-      placeBar();
       clearTimeout(settle);
       settle = setTimeout(reveal, RESIZE_SETTLE_MS);
     };
     vv?.addEventListener("resize", onResize);
-    vv?.addEventListener("scroll", placeBar);
 
     return () => {
       b.onLineChange = null;
       b.focus = null;
       b.reveal = null;
       clearTimeout(settle);
-      cancelAnimationFrame(frame.current);
       vv?.removeEventListener("resize", onResize);
-      vv?.removeEventListener("scroll", placeBar);
     };
   }, [enabled, bridge, secretRef, getFocus]);
-
-  // Place the bar as soon as it appears.
-  useEffect(() => {
-    if (focused) placeBar();
-  }, [focused]);
 
   if (!enabled) return null;
 
@@ -133,8 +108,7 @@ const MobileInput = ({ bridge, secretRef, getFocus }: MobileInputProps) => {
   };
 
   return (
-    <>
-      <input
+    <input
         ref={inputRef}
         {...{ [TERMINAL_INPUT_ATTR]: "" }}
         type="text"
@@ -152,37 +126,37 @@ const MobileInput = ({ bridge, secretRef, getFocus }: MobileInputProps) => {
         onSelect={syncFromInput}
         onKeyDown={onKeyDown}
         onFocus={() => {
-          setFocused(true);
+          onFocusChange?.(true);
           // Wait for the keyboard to slide in before scrolling.
           setTimeout(() => bridge.current.reveal?.(), 300);
         }}
-        onBlur={() => setFocused(false)}
+        onBlur={() => onFocusChange?.(false)}
       />
-      {focused && (
-        <div
-          ref={barRef}
-          role="toolbar"
-          aria-label="Terminal keys"
-          className="fixed bottom-0 left-0 right-0 z-50 flex justify-center gap-2 px-2 py-1.5 bg-gray-900/95 border-t border-gray-700"
-        >
-          {ARROWS.map(([key, label, title]) => (
-            <button
-              key={key}
-              type="button"
-              aria-label={title}
-              className="min-w-11 px-3 py-1.5 rounded bg-gray-700 active:bg-gray-500 text-white text-lg leading-none"
-              // Don't take the focus from the input, or the keyboard closes.
-              onPointerDown={(e) => e.preventDefault()}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => bridge.current.press(key)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      )}
-    </>
   );
 };
+
+/**
+ * Arrow keys phone keyboards lack, shown under the current line while typing.
+ * It is part of the page, not pinned to the keyboard: pinning needs the
+ * visual viewport, whose updates lag on phones and made the bar flicker.
+ */
+export const ArrowBar = ({ bridge }: { bridge: React.MutableRefObject<TerminalBridge> }) => (
+  <div role="toolbar" aria-label="Terminal keys" className="flex gap-2 mt-2">
+    {ARROWS.map(([key, label, title]) => (
+      <button
+        key={key}
+        type="button"
+        aria-label={title}
+        className="min-w-11 px-3 py-1.5 rounded bg-gray-700 active:bg-gray-500 text-white text-lg leading-none"
+        // Don't take the focus from the input, or the keyboard closes.
+        onPointerDown={(e) => e.preventDefault()}
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={() => bridge.current.press(key)}
+      >
+        {label}
+      </button>
+    ))}
+  </div>
+);
 
 export default MobileInput;

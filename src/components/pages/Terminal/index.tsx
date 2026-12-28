@@ -2,7 +2,7 @@ import classes from "./terminal.module.css";
 import React, { useEffect, useState } from "react";
 import { appendConditionalClass } from "@/helpers/utils";
 import { useAuth } from "@/components/AuthContext";
-import MobileInput from "./MobileInput";
+import MobileInput, { ArrowBar } from "./MobileInput";
 import { TerminalBridge } from "./terminalBridge";
 
 type CommandResponseType = {
@@ -39,6 +39,7 @@ type TerminalResponseType = {
 
 const Terminal = (props: TerminalResponseType) => {
   const [usernameWidth, setUsernameWidth] = useState<string>("w-[5ch]");
+  const [typing, setTyping] = useState(false);
   const { user } = useAuth();
 
   useEffect(() => {
@@ -96,9 +97,15 @@ const Terminal = (props: TerminalResponseType) => {
             )}
             ref={props.cursor}
           />
-          <MobileInput bridge={props.bridge} secretRef={props.secretRef} getFocus={props.getFocus} />
+          <MobileInput
+            bridge={props.bridge}
+            secretRef={props.secretRef}
+            getFocus={props.getFocus}
+            onFocusChange={setTyping}
+          />
         </div>
       </div>
+      {typing && <ArrowBar bridge={props.bridge} />}
     </section>
   );
 };

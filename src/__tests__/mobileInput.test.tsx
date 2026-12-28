@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act } from "react";
 import { createRoot, Root } from "react-dom/client";
-import MobileInput from "@/components/pages/Terminal/MobileInput";
+import MobileInput, { ArrowBar } from "@/components/pages/Terminal/MobileInput";
 import { createBridge, scrollNeeded, TerminalBridge } from "@/components/pages/Terminal/terminalBridge";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -15,13 +15,25 @@ const mockPointer = (coarse: boolean) =>
 let root: Root | null = null;
 let el: HTMLElement;
 
-const render = async (bridge: { current: TerminalBridge }, secret = false) => {
+const render = async (
+  bridge: { current: TerminalBridge },
+  secret = false,
+  onFocusChange?: (focused: boolean) => void,
+) => {
   el = document.createElement("div");
   document.body.appendChild(el);
   root = createRoot(el);
   await act(async () => {
     root!.render(
-      <MobileInput bridge={bridge} secretRef={{ current: secret }} getFocus={() => true} />,
+      <>
+        <MobileInput
+          bridge={bridge}
+          secretRef={{ current: secret }}
+          getFocus={() => true}
+          onFocusChange={onFocusChange}
+        />
+        <ArrowBar bridge={bridge} />
+      </>,
     );
   });
   return el.querySelector("input");
@@ -84,17 +96,26 @@ describe("MobileInput", () => {
     expect(input.type).toBe("password");
   });
 
-  it("opens the keyboard on focus() and shows the arrow keys while focused", async () => {
+  it("opens the keyboard on focus() and reports the focus changes", async () => {
+    const onFocusChange = vi.fn<(focused: boolean) => void>();
     const bridge = fakeBridge();
-    const input = (await render(bridge))!;
-    expect(el.querySelector('[role="toolbar"]')).toBeNull();
+    const input = (await render(bridge, false, onFocusChange))!;
 
     await act(async () => bridge.current.focus!());
     expect(document.activeElement).toBe(input);
+    expect(onFocusChange).toHaveBeenLastCalledWith(true);
+
+    await act(async () => input.blur());
+    expect(onFocusChange).toHaveBeenLastCalledWith(false);
+  });
+
+  it("arrow bar presses keys without taking the focus from the input", async () => {
+    const bridge = fakeBridge();
+    await render(bridge);
     const buttons = [...el.querySelectorAll<HTMLButtonElement>('[role="toolbar"] button')];
     expect(buttons.map((b) => b.textContent)).toEqual(["←", "→", "↑", "↓"]);
 
-    // Pressing a key must not take the focus away (that would close the keyboard).
+    // Taking the focus would close the keyboard.
     const down = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
     buttons[2].dispatchEvent(down);
     expect(down.defaultPrevented).toBe(true);
