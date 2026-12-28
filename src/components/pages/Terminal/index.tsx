@@ -2,6 +2,8 @@ import classes from "./terminal.module.css";
 import React, { useEffect, useState } from "react";
 import { appendConditionalClass } from "@/helpers/utils";
 import { useAuth } from "@/components/AuthContext";
+import MobileInput from "./MobileInput";
+import { TerminalBridge } from "./terminalBridge";
 
 type CommandResponseType = {
   command: string;
@@ -30,6 +32,9 @@ type TerminalResponseType = {
   cursor: React.RefObject<HTMLDivElement>;
   showLeading: boolean;
   cursorStatus: boolean;
+  bridge: React.MutableRefObject<TerminalBridge>;
+  secretRef: React.MutableRefObject<boolean>;
+  getFocus: () => boolean;
 };
 
 const Terminal = (props: TerminalResponseType) => {
@@ -49,7 +54,16 @@ const Terminal = (props: TerminalResponseType) => {
     ));
   };
   return (
-    <section className={`relative my-12 mx-auto w-full sm:w-11/12 ${classes.Section}`} ref={props.containerRef}>
+    <section
+      className={`relative my-12 mx-auto w-full sm:w-11/12 ${classes.Section}`}
+      ref={props.containerRef}
+      // On touch screens a tap on the terminal opens the keyboard (no-op on desktop).
+      onClick={(e) => {
+        const target = e.target as HTMLElement;
+        if (target.closest("button, a, input, textarea, select")) return;
+        props.bridge.current.focus?.();
+      }}
+    >
       {renderHistory()}
       <div className="h-[50px] table table-fixed border-collapse">
         <div
@@ -82,6 +96,7 @@ const Terminal = (props: TerminalResponseType) => {
             )}
             ref={props.cursor}
           />
+          <MobileInput bridge={props.bridge} secretRef={props.secretRef} getFocus={props.getFocus} />
         </div>
       </div>
     </section>

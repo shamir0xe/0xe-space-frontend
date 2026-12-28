@@ -9,14 +9,22 @@ interface ViTerminalParams {
   ref: React.RefObject<HTMLElement>;
   cursorRef: React.RefObject<HTMLElement>;
   getFocus?: () => boolean;
-  onClick?: (e: KeyboardEvent) => void;
+  onClick?: (e?: KeyboardEvent) => void;
   onModeChange?: (mode: TerminalModes) => void;
   onLineEnd?: (line: string) => void;
+  /** Called after every change of the line or the cursor (e.g. to mirror it into an input). */
+  onLineChange?: (line: string, cursor: number) => void;
 }
+
+/** Marks the hidden touch input; its key events are handled by the input itself. */
+export const TERMINAL_INPUT_ATTR = "data-terminal-input";
+
+/** Replaces the whole line, e.g. with the text of the hidden touch input. */
+export type SetLine = (text: string, cursor: number) => void;
 
 const ViTerminal = (
   params: ViTerminalParams,
-): [() => void, (e: KeyboardEvent) => void, () => void, () => void] => {
+): [() => void, (e: KeyboardEvent) => void, () => void, () => void, SetLine] => {
   const {
     secretRef,
     ref,
@@ -25,6 +33,7 @@ const ViTerminal = (
     onClick = () => { },
     onModeChange = () => { },
     onLineEnd = () => { },
+    onLineChange = () => { },
   } = params;
   let mode = TerminalModes.INSERT;
   let line = "";
@@ -54,6 +63,7 @@ const ViTerminal = (
         topChatHistory().update(line);
       }
     }
+    onLineChange(line, cursorPos);
   };
 
   const asterisk = (len: number): string => {
@@ -83,8 +93,19 @@ const ViTerminal = (
     onModeChange(mode);
     internalMode = InternalModes.NORMAL;
   };
+  const setLine: SetLine = (text, cursor) => {
+    if (!getFocus()) return;
+    onClick();
+    if (mode !== TerminalModes.INSERT) changeTerminalMode(TerminalModes.INSERT);
+    line = text;
+    cursorPos = cursor;
+    updateLine();
+  };
+
   const onKeyPress = (e: KeyboardEvent) => {
     if (!getFocus()) return;
+    const target = e.target as Element | null | undefined;
+    if (target?.hasAttribute?.(TERMINAL_INPUT_ATTR)) return;
     onClick(e);
     // console.log(e);
     // console.log(line);
@@ -108,6 +129,14 @@ const ViTerminal = (
           line =
             line.slice(0, cursorPos - 1) + line.slice(cursorPos, line.length);
           cursorPos -= 1;
+        } else if (e.key === Keys.ARROW_LEFT) {
+          cursorPos -= 1;
+        } else if (e.key === Keys.ARROW_RIGHT) {
+          cursorPos += 1;
+        } else if (e.key === Keys.ARROW_UP || e.key === Keys.ARROW_DOWN) {
+          // command history, like a shell
+          line = topChatHistory().stepHistory(e.key === Keys.ARROW_UP ? -1 : +1);
+          cursorPos = line.length;
         } else if (writable(e.key)) {
           line = line.slice(0, cursorPos) + e.key + line.slice(cursorPos);
           cursorPos += 1;
@@ -220,17 +249,21 @@ const ViTerminal = (
   };
   closure();
   setup();
-  return [closure, onKeyPress, chatHistoryPush, chatHistoryPop];
+  return [closure, onKeyPress, chatHistoryPush, chatHistoryPop, setLine];
 };
 
+const HTML_ESCAPES: Record<string, string> = {
+  " ": "&nbsp;",
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+};
+
+// The line is rendered with innerHTML, so typed or pasted markup is escaped.
 const stringToHtml = (str: string): string => {
   let html = "";
   for (const ch of str) {
-    if (ch === " ") {
-      html += "&nbsp;";
-    } else {
-      html += ch;
-    }
+    html += HTML_ESCAPES[ch] ?? ch;
   }
   return html;
 };

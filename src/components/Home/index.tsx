@@ -11,6 +11,7 @@ import { useCursor } from "@/components/CursorContext";
 import { useNavigate } from "react-router-dom";
 import Header from "../Header";
 import Button from "../Button";
+import { createBridge, TerminalBridge } from "@/components/pages/Terminal/terminalBridge";
 
 const Home = () => {
   const terminalRef = useRef(null);
@@ -22,10 +23,13 @@ const Home = () => {
   const [responses, setResponses] = useState<JSX.Element[]>([]);
   const [showLeading, setShowLeading] = useState<boolean>(true);
   const chat = useRef<Chat | null>(null);
+  const bridge = useRef<TerminalBridge>(createBridge());
   const { user, setUser, getUser } = useAuth();
   const { focus, getFocus, setFocus } = useCursor();
   const navigate = useNavigate();
   const scrollToBottom = () => {
+    // With the on-screen keyboard open, keep the line above it instead.
+    if (bridge.current.reveal?.()) return;
     window.scrollTo(0, document.body.scrollHeight);
   };
 
@@ -36,7 +40,7 @@ const Home = () => {
       if (animationTimeout) clearTimeout(animationTimeout);
       animationTimeout = setTimeout(() => setAnimation(true), 200);
     };
-    const [closure, virtualKeyPress, chatHistoryPush, chatHistoryPop] = Console(
+    const [closure, virtualKeyPress, chatHistoryPush, chatHistoryPop, setLine] = Console(
       {
         secretRef: secretRef,
         ref: terminalRef,
@@ -47,6 +51,7 @@ const Home = () => {
           delayAnimation();
         },
         getFocus: getFocus,
+        onLineChange: (line, cursor) => bridge.current.onLineChange?.(line, cursor),
         onLineEnd: (command: string) => {
           if (chat.current == null) {
             console.log(`command: ${command}`);
@@ -105,6 +110,8 @@ const Home = () => {
       },
     );
 
+    bridge.current.setLine = setLine;
+    bridge.current.press = (key) => virtualKeyPress({ key } as KeyboardEvent);
     TypeSetterMediator.initialize(virtualKeyPress);
     // TODO:, remove this
     setTimeout(() => TypeSetterMediator.enter("about_me"), 500);
@@ -158,6 +165,9 @@ const Home = () => {
         cursorStatus={animation && focus}
         commands={commands}
         responses={responses}
+        bridge={bridge}
+        secretRef={secretRef}
+        getFocus={getFocus}
       />
     </div>
   );
