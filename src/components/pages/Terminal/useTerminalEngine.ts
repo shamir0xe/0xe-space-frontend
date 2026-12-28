@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import Console from "@/helpers/terminals/viTerminal";
 import TerminalModes from "@/helpers/terminals/viTerminal/modes";
 import { useCursor } from "@/components/CursorContext";
-import { createBridge, keepLineVisible, TerminalBridge } from "./terminalBridge";
+import { createBridge, isTouchDevice, keepLineVisible, TerminalBridge } from "./terminalBridge";
+import { STATUS_BAR_SPACE } from "./StatusBar";
 
 export type TerminalHandlers = {
   /** Enter: the typed line. */
@@ -28,6 +29,8 @@ export type TerminalEngine = {
 const useTerminalEngine = (handlers: TerminalHandlers) => {
   const terminalRef = useRef<HTMLDivElement>(null);
   const cursorRef = useRef<HTMLDivElement>(null);
+  /** The status bar's "line:column", written directly so typing doesn't re-render the page. */
+  const positionRef = useRef<HTMLSpanElement>(null);
   const secretRef = useRef<boolean>(false);
   const bridge = useRef<TerminalBridge>(createBridge());
   const engine = useRef<TerminalEngine | null>(null);
@@ -43,7 +46,8 @@ const useTerminalEngine = (handlers: TerminalHandlers) => {
   /** Keeps the line in view, above the on-screen keyboard when it's open. */
   const showLine = useRef(() => {
     if (bridge.current.reveal?.()) return;
-    keepLineVisible(terminalRef.current);
+    // Desktops have the status bar at the bottom (phones don't show it).
+    keepLineVisible(terminalRef.current, isTouchDevice() ? undefined : STATUS_BAR_SPACE);
   }).current;
 
   useEffect(() => {
@@ -63,7 +67,10 @@ const useTerminalEngine = (handlers: TerminalHandlers) => {
       },
       getFocus: () => getFocusRef.current(),
       onModeChange: setMode,
-      onLineChange: (line, cursor) => bridge.current.onLineChange?.(line, cursor),
+      onLineChange: (line, cursor) => {
+        if (positionRef.current) positionRef.current.textContent = `1:${cursor + 1}`;
+        bridge.current.onLineChange?.(line, cursor);
+      },
       onLineEnd: (line) => handlersRef.current.onLineEnd(line),
       onInterrupt: (line) => handlersRef.current.onInterrupt?.(line),
     });
@@ -78,7 +85,9 @@ const useTerminalEngine = (handlers: TerminalHandlers) => {
     };
   }, [showLine]);
 
-  return { terminalRef, cursorRef, secretRef, bridge, engine, animation, mode, showLine, getFocus };
+  return {
+    terminalRef, cursorRef, positionRef, secretRef, bridge, engine, animation, mode, showLine, getFocus,
+  };
 };
 
 export default useTerminalEngine;

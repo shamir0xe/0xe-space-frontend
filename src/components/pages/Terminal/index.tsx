@@ -5,19 +5,7 @@ import { useAuth } from "@/components/AuthContext";
 import MobileInput, { ArrowBar } from "./MobileInput";
 import { isTouchDevice, TerminalBridge } from "./terminalBridge";
 import TerminalModes from "@/helpers/terminals/viTerminal/modes";
-
-const MODE_COLORS: Record<TerminalModes, string> = {
-  [TerminalModes.INSERT]: "text-emerald-400",
-  [TerminalModes.NORMAL]: "text-sky-400",
-  [TerminalModes.VISUAL]: "text-amber-400",
-};
-
-/** Vim's "-- INSERT --" line. Phones type in insert mode only, so they don't get it. */
-export const ModeLine = ({ mode }: { mode: TerminalModes }) => (
-  <div role="status" aria-label={`${mode.toLowerCase()} mode`} className={`${classes.ModeLine} ${MODE_COLORS[mode]}`}>
-    -- {mode} --
-  </div>
-);
+import StatusBar from "./StatusBar";
 
 type CommandResponseType = {
   command: string;
@@ -53,9 +41,13 @@ type TerminalResponseType = {
   children?: React.ReactNode;
   /** Rendered right above the prompt, e.g. new lobby messages ("you have mail"). */
   notice?: React.ReactNode;
-  /** The vi mode: shapes the cursor; the mode line shows while showMode is set. */
+  /** The vi mode: shapes the cursor and fills the status bar (desktop only). */
   mode?: TerminalModes;
+  /** The terminal has the keyboard; the status bar is dimmed otherwise. */
   showMode?: boolean;
+  /** The status bar's location, e.g. "terminal" or "lobby/devs". */
+  statusLabel?: string;
+  positionRef?: React.RefObject<HTMLSpanElement>;
 };
 
 const Terminal = (props: TerminalResponseType) => {
@@ -128,7 +120,15 @@ const Terminal = (props: TerminalResponseType) => {
           />
         </div>
       </div>
-      {props.mode && props.showMode && !touch && <ModeLine mode={props.mode} />}
+      {props.mode && !touch && (
+        <StatusBar
+          mode={props.mode}
+          active={props.showMode ?? true}
+          label={props.statusLabel ?? "terminal"}
+          username={user.username}
+          positionRef={props.positionRef}
+        />
+      )}
       {typing && <ArrowBar bridge={props.bridge} />}
     </section>
   );

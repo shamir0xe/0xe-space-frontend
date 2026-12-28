@@ -14,7 +14,7 @@ vi.mock("@/components/AuthContext", () => ({
 let root: Root | null = null;
 let el: HTMLElement;
 
-const render = async (mode: TerminalModes, showMode = true) => {
+const render = async (mode: TerminalModes, showMode = true, positionRef = createRef<HTMLSpanElement>()) => {
   el = document.createElement("div");
   document.body.appendChild(el);
   root = createRoot(el);
@@ -34,6 +34,8 @@ const render = async (mode: TerminalModes, showMode = true) => {
         getFocus={() => true}
         mode={mode}
         showMode={showMode}
+        statusLabel="lobby/devs"
+        positionRef={positionRef}
       />,
     );
   });
@@ -50,17 +52,28 @@ afterEach(async () => {
   document.body.innerHTML = "";
 });
 
-describe("mode indicator", () => {
+describe("status bar", () => {
   it.each([
-    [TerminalModes.INSERT, "-- INSERT --", true],
-    [TerminalModes.NORMAL, "-- NORMAL --", false],
-    [TerminalModes.VISUAL, "-- VISUAL --", false],
+    [TerminalModes.INSERT, "INSERT", true],
+    [TerminalModes.NORMAL, "NORMAL", false],
+    [TerminalModes.VISUAL, "VISUAL", false],
   ])("shows %s with its own cursor", async (mode, label, bar) => {
     pointer(false);
     const { status, cursor } = await render(mode);
-    expect(status?.textContent).toBe(label);
+    expect(status?.textContent).toContain(label);
     // A thin bar while inserting, a block otherwise.
     expect(cursor.className.includes("CursorBar")).toBe(bar);
+  });
+
+  it("is a footer pinned to the bottom with the place, the user and the position", async () => {
+    pointer(false);
+    const positionRef = createRef<HTMLSpanElement>();
+    const { status } = await render(TerminalModes.NORMAL, true, positionRef);
+    expect(status?.tagName).toBe("FOOTER");
+    expect(status?.className).toContain("fixed");
+    expect(status?.className).toContain("bottom-0");
+    expect(status?.textContent).toBe("NORMALlobby/devs@guest1:1");
+    expect(positionRef.current?.textContent).toBe("1:1");
   });
 
   it("colours each mode differently", async () => {
@@ -68,20 +81,20 @@ describe("mode indicator", () => {
     const colours = new Set<string>();
     for (const mode of Object.values(TerminalModes)) {
       const { status } = await render(mode);
-      colours.add(status!.className);
+      colours.add(status!.querySelector("span")!.className);
       await act(async () => root?.unmount());
       root = null;
     }
     expect(colours.size).toBe(3);
   });
 
-  it("hides the mode line while something else has the keyboard", async () => {
+  it("dims while something else has the keyboard", async () => {
     pointer(false);
     const { status } = await render(TerminalModes.NORMAL, false);
-    expect(status).toBeNull();
+    expect(status?.firstElementChild?.className).toContain("opacity-50");
   });
 
-  it("hides the mode line on touch screens, which only insert", async () => {
+  it("is left out on touch screens, which only insert", async () => {
     pointer(true);
     const { status } = await render(TerminalModes.INSERT);
     expect(status).toBeNull();
