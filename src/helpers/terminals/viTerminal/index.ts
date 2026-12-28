@@ -217,8 +217,12 @@ const ViTerminal = (
           // [b/B]
           internalAction(viWord(line, cursorPos, -cnt));
         } else if (lowerCasedKey === Keys.e) {
-          // [e/E]
-          internalAction(viWord(line, cursorPos, cnt));
+          // [e/E]: to the end of the word. The motion is inclusive, so an
+          // operator (de, ce) also takes the letter it lands on.
+          const end = viWord(line, cursorPos, cnt);
+          internalAction(
+            internalMode === InternalModes.NORMAL ? end : Math.min(end + 1, line.length),
+          );
         } else if (lowerCasedKey === Keys.w) {
           // [w/W]: an operator (dw) reaches the end of the line after the last
           // word; the motion alone stops on the last character, as in vi.

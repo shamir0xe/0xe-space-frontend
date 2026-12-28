@@ -182,6 +182,62 @@ describe("ViTerminal", () => {
     });
   });
 
+  describe("e", () => {
+    const onLine = (text: string, at: number) => {
+      const t = setup();
+      cleanup = t.closure;
+      t.type(text);
+      t.key("Escape");
+      t.key("0");
+      for (let i = 0; i < at; i++) t.key("l");
+      return t;
+    };
+
+    it("moves to the end of the word, then of the next one", () => {
+      const t = onLine("foo bar", 0);
+      t.key("e");
+      expect(t.cursor.style.left).toBe("2ch");
+      t.key("e");
+      expect(t.cursor.style.left).toBe("6ch");
+    });
+
+    it("de deletes to the end of the word, including its last letter", () => {
+      const t = onLine("foo bar", 0);
+      t.type("de");
+      expect(t.line.textContent).toBe("\u00a0bar");
+    });
+
+    it("de from inside a word deletes the rest of it", () => {
+      const t = onLine("foo bar", 1);
+      t.type("de");
+      expect(t.line.textContent).toBe("f\u00a0bar");
+    });
+
+    it("de at the end of a word deletes to the end of the next one", () => {
+      const t = onLine("foo bar baz", 2);
+      t.type("de");
+      expect(t.line.textContent).toBe("fo\u00a0baz");
+    });
+
+    it("d2e deletes through the second word", () => {
+      const t = onLine("foo bar baz", 0);
+      t.type("d2e");
+      expect(t.line.textContent).toBe("\u00a0baz");
+    });
+
+    it("de on the last word deletes to the end of the line", () => {
+      const t = onLine("foo bar", 4);
+      t.type("de");
+      expect(t.line.textContent).toBe("foo\u00a0");
+    });
+
+    it("ce changes to the end of the word and keeps the space", () => {
+      const t = onLine("foo bar", 0);
+      t.type("cequx");
+      expect(t.line.textContent).toBe("qux\u00a0bar");
+    });
+  });
+
   describe("Ctrl+C", () => {
     afterEach(() => {
       window.getSelection()?.removeAllRanges();
