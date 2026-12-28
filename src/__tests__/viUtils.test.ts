@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { viWord, viDelete, viNextWordStart, writable } from "@/helpers/terminals/viTerminal/vi-utils";
+import { viWord, viDelete, viNextWordStart, viWordEnd, writable } from "@/helpers/terminals/viTerminal/vi-utils";
 
 describe("viDelete", () => {
   it("deletes a range left-to-right", () => {
@@ -96,5 +96,16 @@ describe("viNextWordStart", () => {
     ["", 0, 1, 0],
   ])("%j from %i, %i times -> %i", (str, index, cnt, want) => {
     expect(viNextWordStart(str, index, cnt)).toBe(want);
+  });
+});
+
+describe("viWordEnd", () => {
+  it.each([
+    ["foo bar baz", 4, 1, 7], // the current word only
+    ["foo bar baz", 5, 1, 7], // from inside it
+    ["foo bar baz", 0, 2, 7], // with a count: through the second word
+    ["foo bar", 4, 3, 7], // a count past the last word
+  ])("%j from %i, %i times -> %i", (str, index, cnt, want) => {
+    expect(viWordEnd(str, index, cnt)).toBe(want);
   });
 });

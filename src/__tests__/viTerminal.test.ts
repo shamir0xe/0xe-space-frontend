@@ -149,6 +149,30 @@ describe("ViTerminal", () => {
       expect(t.line.textContent).toBe("foo\u00a0qux");
     });
 
+    it("cw changes a middle word and keeps the space after it", () => {
+      const t = onLine("foo bar baz", 4);
+      t.type("cwqux");
+      expect(t.line.textContent).toBe("foo\u00a0qux\u00a0baz");
+    });
+
+    it("cw from inside a word changes the rest of it", () => {
+      const t = onLine("foo bar baz", 5);
+      t.type("cwX");
+      expect(t.line.textContent).toBe("foo\u00a0bX\u00a0baz");
+    });
+
+    it("c2w changes through the end of the second word", () => {
+      const t = onLine("foo bar baz", 0);
+      t.type("c2wqux");
+      expect(t.line.textContent).toBe("qux\u00a0baz");
+    });
+
+    it("cw on a space works like dw", () => {
+      const t = onLine("foo  bar", 3);
+      t.type("cwX");
+      expect(t.line.textContent).toBe("fooXbar");
+    });
+
     it("w alone stops on the last character of the last word", () => {
       const t = onLine("foo bar", 0);
       t.key("w");

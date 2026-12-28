@@ -45,6 +45,19 @@ export const viNextWordStart = (str: string, index: number, cnt: number): number
   return i;
 };
 
+/**
+ * Where vi's `cw` stops when the cursor is in a word: just past the end of the
+ * cnt-th word, counting the current one, so the space after it is kept.
+ */
+export const viWordEnd = (str: string, index: number, cnt: number): number => {
+  let i = Math.max(0, index);
+  for (let n = 0; n < cnt; n++) {
+    if (n > 0) while (i < str.length && isSpace(str[i])) i++; // the spaces before the next word
+    while (i < str.length && !isSpace(str[i])) i++; // the word
+  }
+  return i;
+};
+
 export const viDelete = (
   str: string,
   initPos: number,
