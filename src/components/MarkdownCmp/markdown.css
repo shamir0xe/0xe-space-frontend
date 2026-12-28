@@ -26,7 +26,8 @@ hr {
 }
 
 .markdown-container a {
-  color: blue;
+  /* Tailwind cyan-400: readable on the dark background, like the other links. */
+  color: #22d3ee;
   text-decoration: underline;
 }
 

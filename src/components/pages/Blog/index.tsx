@@ -92,7 +92,7 @@ const Blog = (): JSX.Element => {
   const renderPosts = () => {
     return posts.map((post: Post) => (
       <div
-        className="min-h-32 bg-gray-800 sm:my-5 border-transparent sm:rounded-t-[20px] blog-post"
+        className="min-h-32 mx-3 my-4 sm:mx-0 sm:my-5 overflow-hidden rounded-2xl border border-gray-700 bg-gray-800 shadow-lg blog-post"
         key={`post#${post.id}`}
       >
         <div className="p-5">
@@ -101,7 +101,7 @@ const Blog = (): JSX.Element => {
           </strong>
         </div>
         <MarkdownCmp content={post.content ?? ""} />
-        <div className="flex flex-wrap items-center justify-between gap-2 px-5 pb-2 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 mx-5 mt-4 pt-3 pb-2 border-t border-gray-700 text-xs">
           <StarRating stats={post} onRate={loggedIn ? ratePost(post.id) : undefined} />
           <div className="ml-auto flex flex-col items-end text-right leading-tight">
             {post.author && <span className="text-gray-200">@{post.author.username}</span>}
