@@ -15,6 +15,13 @@ import "./index.css";
 
 const PAGE_SIZE = 5;
 
+/** A short, locale-aware date; the full date and time show on hover. */
+const PostDate = ({ date }: { date: Date }) => (
+  <time dateTime={date.toISOString()} title={date.toLocaleString()}>
+    {date.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}
+  </time>
+);
+
 const Blog = (): JSX.Element => {
   const [posts, setPosts] = useState<Post[]>([]);
   const [page, setPage] = useState(0);
@@ -96,13 +103,18 @@ const Blog = (): JSX.Element => {
         <MarkdownCmp content={post.content ?? ""} />
         <div className="flex flex-wrap items-center justify-between gap-2 px-5 pb-2 text-xs">
           <StarRating stats={post} onRate={loggedIn ? ratePost(post.id) : undefined} />
-          <span className="text-right">
-            {post.author ? `by @${post.author.username} · ` : ""}
-            created at {post.created_at.toLocaleString()}
-            {post.updated_at.getTime() !== post.created_at.getTime()
-              ? ` · updated at ${post.updated_at.toLocaleString()}`
-              : ""}
-          </span>
+          <div className="flex flex-col items-end leading-tight">
+            {post.author && <span className="text-gray-200">@{post.author.username}</span>}
+            <span className="text-gray-400">
+              <PostDate date={post.created_at} />
+              {post.updated_at.getTime() !== post.created_at.getTime() && (
+                <>
+                  {" · edited "}
+                  <PostDate date={post.updated_at} />
+                </>
+              )}
+            </span>
+          </div>
         </div>
         <Comments postID={post.id} />
       </div>
