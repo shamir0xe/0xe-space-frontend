@@ -113,6 +113,51 @@ describe("ViTerminal", () => {
     expect(t.line.textContent).toBe("*******");
   });
 
+  describe("w", () => {
+    // Types the line, goes to normal mode and puts the cursor at `at`.
+    const onLine = (text: string, at: number) => {
+      const t = setup();
+      cleanup = t.closure;
+      t.type(text);
+      t.key("Escape");
+      t.key("0");
+      for (let i = 0; i < at; i++) t.key("l");
+      return t;
+    };
+
+    it("dw deletes the last word to the end of the line", () => {
+      const t = onLine("foo bar", 4);
+      t.type("dw");
+      expect(t.line.textContent).toBe("foo\u00a0");
+    });
+
+    it("dw deletes a middle word with its space", () => {
+      const t = onLine("foo bar baz", 4);
+      t.type("dw");
+      expect(t.line.textContent).toBe("foo\u00a0baz");
+    });
+
+    it("d2w deletes up to the end when fewer words are left", () => {
+      const t = onLine("foo bar baz", 4);
+      t.type("d2w");
+      expect(t.line.textContent).toBe("foo\u00a0");
+    });
+
+    it("cw on the last word changes it", () => {
+      const t = onLine("foo bar", 4);
+      t.type("cwqux");
+      expect(t.line.textContent).toBe("foo\u00a0qux");
+    });
+
+    it("w alone stops on the last character of the last word", () => {
+      const t = onLine("foo bar", 0);
+      t.key("w");
+      expect(t.cursor.style.left).toBe("4ch");
+      t.key("w");
+      expect(t.cursor.style.left).toBe("6ch");
+    });
+  });
+
   describe("Ctrl+C", () => {
     afterEach(() => {
       window.getSelection()?.removeAllRanges();

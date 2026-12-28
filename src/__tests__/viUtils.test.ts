@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { viWord, viDelete, writable } from "@/helpers/terminals/viTerminal/vi-utils";
+import { viWord, viDelete, viNextWordStart, writable } from "@/helpers/terminals/viTerminal/vi-utils";
 
 describe("viDelete", () => {
   it("deletes a range left-to-right", () => {
@@ -81,5 +81,20 @@ describe("writable", () => {
     expect(writable("Enter")).toBe(false);
     expect(writable("Escape")).toBe(false);
     expect(writable("Backspace")).toBe(false);
+  });
+});
+
+describe("viNextWordStart", () => {
+  it.each([
+    ["foo bar baz", 0, 1, 4], // from a word to the next one
+    ["foo bar baz", 5, 1, 8], // from inside a word
+    ["foo   bar", 3, 1, 6], // from a space
+    ["foo bar baz", 0, 2, 8], // with a count
+    ["foo bar", 4, 1, 7], // last word: the end of the line
+    ["foo bar  ", 4, 1, 9], // last word with trailing spaces
+    ["foo bar", 0, 5, 7], // a count past the last word
+    ["", 0, 1, 0],
+  ])("%j from %i, %i times -> %i", (str, index, cnt, want) => {
+    expect(viNextWordStart(str, index, cnt)).toBe(want);
   });
 });

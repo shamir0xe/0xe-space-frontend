@@ -30,6 +30,21 @@ export const viWord = (str: string, index: number, cnt: number): number => {
   return index;
 };
 
+/**
+ * Where `cnt` presses of vi's `w` lead from index: the start of the cnt-th
+ * next word, or the end of the line (str.length) when there are no more words,
+ * so `dw` on the last word deletes to the end of the line.
+ */
+export const viNextWordStart = (str: string, index: number, cnt: number): number => {
+  let i = Math.max(0, index);
+  for (let n = 0; n < cnt; n++) {
+    while (i < str.length && !isSpace(str[i])) i++; // the rest of the current word
+    while (i < str.length && isSpace(str[i])) i++; // the spaces after it
+    if (i >= str.length) return str.length;
+  }
+  return i;
+};
+
 export const viDelete = (
   str: string,
   initPos: number,

@@ -2,7 +2,7 @@ import React from "react";
 import TerminalModes from "./modes";
 import Keys from "./keys";
 import HistoryManager from "./history-manager";
-import { isNumber, writable, viWord, viDelete } from "./vi-utils";
+import { isNumber, writable, viWord, viDelete, viNextWordStart } from "./vi-utils";
 
 interface ViTerminalParams {
   secretRef: React.MutableRefObject<boolean>;
@@ -220,9 +220,10 @@ const ViTerminal = (
           // [e/E]
           internalAction(viWord(line, cursorPos, cnt));
         } else if (lowerCasedKey === Keys.w) {
-          // [w/W]
-          let alterPos = viWord(line, cursorPos - 1, 1 + cnt);
-          alterPos = viWord(line, alterPos + 1, -1);
+          // [w/W]: an operator (dw, cw) reaches the end of the line after the
+          // last word; the motion alone stops on the last character, as in vi.
+          let alterPos = viNextWordStart(line, cursorPos, cnt);
+          if (internalMode === InternalModes.NORMAL) alterPos = Math.min(alterPos, line.length - 1);
           internalAction(alterPos);
         } else if (lowerCasedKey === Keys.h || e.key === Keys.ARROW_LEFT) {
           // [h/H]
