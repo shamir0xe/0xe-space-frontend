@@ -103,7 +103,7 @@ const Blog = (): JSX.Element => {
         <MarkdownCmp content={post.content ?? ""} />
         <div className="flex flex-wrap items-center justify-between gap-2 px-5 pb-2 text-xs">
           <StarRating stats={post} onRate={loggedIn ? ratePost(post.id) : undefined} />
-          <div className="flex flex-col items-end leading-tight">
+          <div className="ml-auto flex flex-col items-end text-right leading-tight">
             {post.author && <span className="text-gray-200">@{post.author.username}</span>}
             <span className="text-gray-400">
               <PostDate date={post.created_at} />
