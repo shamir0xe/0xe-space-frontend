@@ -306,6 +306,15 @@ describe("unread notifications", () => {
     expect(el.querySelector('[aria-label="3 unread"]')).not.toBeNull();
   });
 
+  it("colours each button like the page it opens", async () => {
+    await render({}, <NavLinks current="lobby" />);
+    const [terminal, blog] = [...el.querySelectorAll("a")];
+    expect(terminal.textContent).toBe("Terminal");
+    expect(terminal.className).toContain("bg-teal-800"); // the terminal's green header
+    expect(blog.textContent).toBe("Blog");
+    expect(blog.className).toContain("bg-cyan-900"); // the blog's cyan header
+  });
+
   it("hides the badge without unread messages and the current tab", async () => {
     await render({ total: 0 }, <NavLinks current="lobby" />);
     expect([...el.querySelectorAll("a")].map((b) => b.textContent)).toEqual(["Terminal", "Blog"]);

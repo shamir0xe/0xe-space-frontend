@@ -6,8 +6,8 @@ export type Tab = "terminal" | "blog" | "lobby";
 
 // "!" makes each colour win over Button's default gray.
 const TABS: Array<{ tab: Tab; label: string; path: string; color: string }> = [
-  { tab: "terminal", label: "Terminal", path: "/", color: "!bg-cyan-900" },
-  { tab: "blog", label: "Blog", path: "/blog", color: "!bg-teal-800" },
+  { tab: "terminal", label: "Terminal", path: "/", color: "!bg-teal-800" },
+  { tab: "blog", label: "Blog", path: "/blog", color: "!bg-cyan-900" },
   { tab: "lobby", label: "Lobby", path: "/lobby", color: "!bg-pink-600" },
 ];
 
