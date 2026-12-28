@@ -99,6 +99,9 @@ const Blog = (): JSX.Element => {
           <span className="text-right">
             {post.author ? `by @${post.author.username} · ` : ""}
             created at {post.created_at.toLocaleString()}
+            {post.updated_at.getTime() !== post.created_at.getTime()
+              ? ` · updated at ${post.updated_at.toLocaleString()}`
+              : ""}
           </span>
         </div>
         <Comments postID={post.id} />
