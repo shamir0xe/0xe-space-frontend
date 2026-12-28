@@ -1,7 +1,13 @@
 import { TERMINAL_INPUT_ATTR } from "@/helpers/terminals/viTerminal";
 import Keys from "@/helpers/terminals/viTerminal/keys";
 import React, { useEffect, useRef, useState } from "react";
-import { isTouchDevice, keyboardChange, scrollNeeded, TerminalBridge } from "./terminalBridge";
+import {
+  HEADER_SPACE,
+  isTouchDevice,
+  keyboardChange,
+  scrollNeeded,
+  TerminalBridge,
+} from "./terminalBridge";
 
 const ARROWS: Array<[string, string, string]> = [
   [Keys.ARROW_LEFT, "←", "Move left"],
@@ -51,7 +57,7 @@ const MobileInput = ({ bridge, secretRef, getFocus, onFocusChange }: MobileInput
       const vv = window.visualViewport;
       const top = vv ? vv.offsetTop : 0;
       const view = { top, bottom: top + (vv ? vv.height : window.innerHeight) };
-      const delta = scrollNeeded(input.getBoundingClientRect(), view, BAR_SPACE);
+      const delta = scrollNeeded(input.getBoundingClientRect(), view, BAR_SPACE, HEADER_SPACE);
       if (delta !== 0) window.scrollBy(0, delta);
       return true;
     };

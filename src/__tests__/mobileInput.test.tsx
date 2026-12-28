@@ -4,6 +4,7 @@ import { createRoot, Root } from "react-dom/client";
 import MobileInput, { ArrowBar } from "@/components/pages/Terminal/MobileInput";
 import {
   createBridge,
+  keepLineVisible,
   keyboardChange,
   scrollNeeded,
   TerminalBridge,
@@ -264,5 +265,40 @@ describe("MobileInput and the visible area", () => {
     await act(async () => resize(800));
     expect(document.activeElement).not.toBe(input);
     expect(onFocusChange).toHaveBeenLastCalledWith(false);
+  });
+});
+
+describe("keepLineVisible", () => {
+  const lineAt = (top: number) => {
+    const el = document.createElement("div");
+    el.getBoundingClientRect = () => ({ top, bottom: top + 20 }) as DOMRect;
+    return el;
+  };
+  let scrollBy: ReturnType<typeof vi.fn>;
+  beforeEach(() => {
+    scrollBy = vi.fn();
+    vi.stubGlobal("scrollBy", scrollBy);
+    vi.stubGlobal("visualViewport", { offsetTop: 0, height: 700 });
+  });
+
+  it("doesn't scroll a line that is visible below the header", () => {
+    // The first prompt of a fresh page on a phone.
+    keepLineVisible(lineAt(130));
+    expect(scrollBy).not.toHaveBeenCalled();
+  });
+
+  it("scrolls up so the line comes out from under the sticky header", () => {
+    keepLineVisible(lineAt(30));
+    expect(scrollBy).toHaveBeenCalledWith(0, -26);
+  });
+
+  it("scrolls down just enough when the line is below the screen", () => {
+    keepLineVisible(lineAt(900));
+    expect(scrollBy).toHaveBeenCalledWith(0, 244);
+  });
+
+  it("does nothing without a line", () => {
+    keepLineVisible(null);
+    expect(scrollBy).not.toHaveBeenCalled();
   });
 });

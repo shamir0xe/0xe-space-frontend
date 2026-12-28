@@ -11,7 +11,11 @@ import { useCursor } from "@/components/CursorContext";
 import { useNavigate } from "react-router-dom";
 import Header from "../Header";
 import Button from "../Button";
-import { createBridge, TerminalBridge } from "@/components/pages/Terminal/terminalBridge";
+import {
+  createBridge,
+  keepLineVisible,
+  TerminalBridge,
+} from "@/components/pages/Terminal/terminalBridge";
 
 const Home = () => {
   const terminalRef = useRef(null);
@@ -27,10 +31,10 @@ const Home = () => {
   const { user, setUser, getUser } = useAuth();
   const { focus, getFocus, setFocus } = useCursor();
   const navigate = useNavigate();
-  const scrollToBottom = () => {
+  const showLine = () => {
     // With the on-screen keyboard open, keep the line above it instead.
     if (bridge.current.reveal?.()) return;
-    window.scrollTo(0, document.body.scrollHeight);
+    keepLineVisible(terminalRef.current);
   };
 
   useEffect(() => {
@@ -46,7 +50,7 @@ const Home = () => {
         ref: terminalRef,
         cursorRef: cursorRef,
         onClick: () => {
-          scrollToBottom();
+          showLine();
 
           delayAnimation();
         },
@@ -121,7 +125,7 @@ const Home = () => {
   }, []);
 
   useEffect(() => {
-    scrollToBottom();
+    showLine();
   }, [responses]);
 
   useEffect(() => {
@@ -155,7 +159,7 @@ const Home = () => {
   };
 
   return (
-    <div className="relative bg-[--background-color] min-h-screen mx-auto max-w-4xl">
+    <div className="relative bg-[--background-color] min-h-dvh mx-auto max-w-4xl">
       <TerminalHeader navigate={navigate} />
       <Terminal
         showLeading={showLeading}

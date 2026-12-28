@@ -65,3 +65,21 @@ export const keyboardChange = (
   if (delta >= threshold) return "closed";
   return null;
 };
+
+// The sticky, see-through page header (Header's h-12) plus a small gap.
+export const HEADER_SPACE = 48 + 8;
+
+/**
+ * Scrolls just enough to show the terminal line below the sticky header and
+ * above the bottom edge, and not at all when it's already visible. (Jumping to
+ * the page bottom on every key pushed the line under the header on phones,
+ * where a short page can still scroll by the address bar's height.)
+ */
+export const keepLineVisible = (line: Element | null, below = 24): void => {
+  if (!line) return;
+  const vv = window.visualViewport;
+  const top = vv ? vv.offsetTop : 0;
+  const view = { top, bottom: top + (vv ? vv.height : window.innerHeight) };
+  const delta = scrollNeeded(line.getBoundingClientRect(), view, below, HEADER_SPACE);
+  if (delta !== 0) window.scrollBy(0, delta);
+};
