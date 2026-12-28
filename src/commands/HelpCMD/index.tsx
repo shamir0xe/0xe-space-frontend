@@ -15,7 +15,7 @@ const ADMIN_COMMANDS: Array<{ name: string; run?: string; description: string }>
 
 /** Shown to admins only; the server refuses these commands for everyone else. */
 const AdminHelp = () => (
-  <div className="pt-5">
+  <div className="pt-5 text-left">
     <p className="pb-2">Admin commands:</p>
     <ul className="text-left">
       {ADMIN_COMMANDS.map((c) => (
