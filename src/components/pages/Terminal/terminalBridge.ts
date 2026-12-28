@@ -28,3 +28,18 @@ export const isTouchDevice = (): boolean =>
   typeof window !== "undefined" &&
   typeof window.matchMedia === "function" &&
   window.matchMedia("(pointer: coarse)").matches;
+
+type Span = { top: number; bottom: number };
+
+/**
+ * How far to scroll so the line is visible above the keyboard (positive: down,
+ * negative: up), or 0 when it already is: scrolling a visible line only makes
+ * the page fight the browser's own scroll-into-view and jump while typing.
+ * `line` and `view` are in viewport coordinates; `below` is kept free under the
+ * line (the arrow bar) and `above` above it.
+ */
+export const scrollNeeded = (line: Span, view: Span, below: number, above = 8): number => {
+  if (line.bottom + below > view.bottom) return line.bottom + below - view.bottom;
+  if (line.top - above < view.top) return line.top - above - view.top;
+  return 0;
+};

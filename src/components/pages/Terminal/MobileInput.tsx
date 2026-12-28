@@ -1,7 +1,7 @@
 import { TERMINAL_INPUT_ATTR } from "@/helpers/terminals/viTerminal";
 import Keys from "@/helpers/terminals/viTerminal/keys";
 import React, { useEffect, useRef, useState } from "react";
-import { isTouchDevice, TerminalBridge } from "./terminalBridge";
+import { isTouchDevice, scrollNeeded, TerminalBridge } from "./terminalBridge";
 
 const ARROWS: Array<[string, string, string]> = [
   [Keys.ARROW_LEFT, "←", "Move left"],
@@ -12,6 +12,8 @@ const ARROWS: Array<[string, string, string]> = [
 
 // Height of the arrow bar plus a small gap, kept free above the keyboard.
 const BAR_SPACE = 56;
+// The keyboard resizes the viewport in several steps (opening, suggestion row).
+const RESIZE_SETTLE_MS = 150;
 
 type MobileInputProps = {
   bridge: React.MutableRefObject<TerminalBridge>;
@@ -29,8 +31,23 @@ type MobileInputProps = {
 const MobileInput = ({ bridge, secretRef, getFocus }: MobileInputProps) => {
   const [enabled] = useState(isTouchDevice);
   const [focused, setFocused] = useState(false);
-  const [barTop, setBarTop] = useState<number | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
+  const frame = useRef(0);
+
+  // Pins the arrow bar to the top of the keyboard. It writes the style directly,
+  // at most once per frame: going through React state lagged behind scrolling.
+  const placeBar = () => {
+    cancelAnimationFrame(frame.current);
+    frame.current = requestAnimationFrame(() => {
+      const bar = barRef.current;
+      const vv = window.visualViewport;
+      if (!bar || !vv) return;
+      bar.style.bottom = "auto";
+      bar.style.top = `${vv.offsetTop + vv.height}px`;
+      bar.style.transform = "translateY(-100%)";
+    });
+  };
 
   useEffect(() => {
     if (!enabled) return;
@@ -45,8 +62,9 @@ const MobileInput = ({ bridge, secretRef, getFocus }: MobileInputProps) => {
       const input = inputRef.current;
       if (!input || !isActive()) return false;
       const vv = window.visualViewport;
-      const visibleBottom = vv ? vv.offsetTop + vv.height : window.innerHeight;
-      const delta = input.getBoundingClientRect().bottom + BAR_SPACE - visibleBottom;
+      const top = vv ? vv.offsetTop : 0;
+      const view = { top, bottom: top + (vv ? vv.height : window.innerHeight) };
+      const delta = scrollNeeded(input.getBoundingClientRect(), view, BAR_SPACE);
       if (delta !== 0) window.scrollBy(0, delta);
       return true;
     };
@@ -67,27 +85,33 @@ const MobileInput = ({ bridge, secretRef, getFocus }: MobileInputProps) => {
     };
     b.reveal = reveal;
 
-    // Keep the arrow bar on top of the keyboard and the line above both.
+    // Keep the arrow bar on top of the keyboard, and the line above both once
+    // the keyboard has stopped changing size.
     const vv = window.visualViewport;
-    const place = () => {
-      if (vv) setBarTop(vv.offsetTop + vv.height);
-    };
+    let settle: ReturnType<typeof setTimeout> | undefined;
     const onResize = () => {
-      place();
-      reveal();
+      placeBar();
+      clearTimeout(settle);
+      settle = setTimeout(reveal, RESIZE_SETTLE_MS);
     };
-    place();
     vv?.addEventListener("resize", onResize);
-    vv?.addEventListener("scroll", place);
+    vv?.addEventListener("scroll", placeBar);
 
     return () => {
       b.onLineChange = null;
       b.focus = null;
       b.reveal = null;
+      clearTimeout(settle);
+      cancelAnimationFrame(frame.current);
       vv?.removeEventListener("resize", onResize);
-      vv?.removeEventListener("scroll", place);
+      vv?.removeEventListener("scroll", placeBar);
     };
   }, [enabled, bridge, secretRef, getFocus]);
+
+  // Place the bar as soon as it appears.
+  useEffect(() => {
+    if (focused) placeBar();
+  }, [focused]);
 
   if (!enabled) return null;
 
@@ -136,10 +160,10 @@ const MobileInput = ({ bridge, secretRef, getFocus }: MobileInputProps) => {
       />
       {focused && (
         <div
+          ref={barRef}
           role="toolbar"
           aria-label="Terminal keys"
-          className="fixed left-0 right-0 z-50 flex justify-center gap-2 px-2 py-1.5 bg-gray-900/95 border-t border-gray-700"
-          style={barTop === null ? { bottom: 0 } : { top: barTop, transform: "translateY(-100%)" }}
+          className="fixed bottom-0 left-0 right-0 z-50 flex justify-center gap-2 px-2 py-1.5 bg-gray-900/95 border-t border-gray-700"
         >
           {ARROWS.map(([key, label, title]) => (
             <button

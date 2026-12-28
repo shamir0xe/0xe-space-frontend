@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act } from "react";
 import { createRoot, Root } from "react-dom/client";
 import MobileInput from "@/components/pages/Terminal/MobileInput";
-import { createBridge, TerminalBridge } from "@/components/pages/Terminal/terminalBridge";
+import { createBridge, scrollNeeded, TerminalBridge } from "@/components/pages/Terminal/terminalBridge";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -100,5 +100,58 @@ describe("MobileInput", () => {
     expect(down.defaultPrevented).toBe(true);
     await act(async () => buttons[2].click());
     expect(bridge.current.press).toHaveBeenLastCalledWith("ArrowUp");
+  });
+});
+
+describe("scrollNeeded", () => {
+  const view = { top: 0, bottom: 500 };
+
+  it("doesn't scroll when the line is already visible above the bar", () => {
+    expect(scrollNeeded({ top: 200, bottom: 220 }, view, 56)).toBe(0);
+    expect(scrollNeeded({ top: 400, bottom: 444 }, view, 56)).toBe(0);
+  });
+
+  it("scrolls down just enough when the line is behind the keyboard or bar", () => {
+    expect(scrollNeeded({ top: 460, bottom: 480 }, view, 56)).toBe(36);
+  });
+
+  it("scrolls up just enough when the line is above the visible area", () => {
+    expect(scrollNeeded({ top: -100, bottom: -80 }, view, 56)).toBe(-108);
+  });
+
+  it("uses the visual viewport offset (iOS pans it while the keyboard is open)", () => {
+    expect(scrollNeeded({ top: 300, bottom: 320 }, { top: 250, bottom: 600 }, 56)).toBe(0);
+    expect(scrollNeeded({ top: 200, bottom: 220 }, { top: 250, bottom: 600 }, 56)).toBe(-58);
+  });
+});
+
+describe("MobileInput reveal", () => {
+  it("only scrolls the page when the line is hidden", async () => {
+    const scrollBy = vi.fn();
+    vi.stubGlobal("scrollBy", scrollBy);
+    vi.stubGlobal("visualViewport", {
+      offsetTop: 0,
+      height: 500,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    });
+    const bridge = fakeBridge();
+    const input = (await render(bridge))!;
+    await act(async () => input.focus());
+
+    let rect = { top: 200, bottom: 220 };
+    input.getBoundingClientRect = () => rect as DOMRect;
+    expect(bridge.current.reveal!()).toBe(true);
+    expect(scrollBy).not.toHaveBeenCalled();
+
+    rect = { top: 470, bottom: 490 };
+    bridge.current.reveal!();
+    expect(scrollBy).toHaveBeenCalledWith(0, 46);
+  });
+
+  it("reports false when the input isn't focused, so the page scrolls as before", async () => {
+    const bridge = fakeBridge();
+    await render(bridge);
+    expect(bridge.current.reveal!()).toBe(false);
   });
 });
