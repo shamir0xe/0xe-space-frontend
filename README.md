@@ -1,5 +1,7 @@
 # 0xe-space
 
+[![CI](https://github.com/shamir0xe/0xe-space-frontend/actions/workflows/ci.yml/badge.svg)](https://github.com/shamir0xe/0xe-space-frontend/actions/workflows/ci.yml)
+
 A personal portfolio website built as an interactive terminal. Navigate with Unix-style commands in a VI-mode terminal — browse blog posts, view the CV, explore social links, and more.
 
 ## Features
