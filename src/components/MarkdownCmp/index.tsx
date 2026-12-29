@@ -16,7 +16,7 @@ const MarkdownCmp = ({ content, className }: MarkdownCmpProps): JSX.Element => {
     if (content.length && content[0] == '"') {
       content = content.slice(1, -1);
     }
-    let regex: RegExp = /\\n/gi;
+    const regex: RegExp = /\\n/gi;
     content = content.replace(regex, "\n");
     console.log(content);
     setValue(content);

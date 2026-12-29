@@ -30,7 +30,7 @@ const CvCMD = ({ subCommand = null }: CvCMDType): JSX.Element => {
       .then((value) => {
         setResumeMD(value);
       })
-      .catch((error: any) => {
+      .catch((error: unknown) => {
         console.log(error);
         setResumeMD(`## An error occured :( \n ${error}`);
       });
@@ -83,7 +83,7 @@ const CvCMD = ({ subCommand = null }: CvCMDType): JSX.Element => {
         throw new Error("bad input");
       }
     } else throw new Error("do the default");
-  } catch (error) {
+  } catch {
     return (
       <div>
         <p>

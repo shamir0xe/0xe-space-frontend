@@ -18,7 +18,7 @@ const StarWars = ({ title, children }: StarWarsType): JSX.Element => {
       Array.from({ length: starsCount }, () => {
         const x = Math.floor(wrapper.clientWidth * Math.random());
         const y = Math.floor(wrapper.clientHeight * Math.random());
-        let star = document.createElement("div");
+        const star = document.createElement("div");
         star.className = "absolute bg-white w-[1px] h-[1px] z-10";
         star.style.left = `${x}px`;
         star.style.top = `${y}px`;

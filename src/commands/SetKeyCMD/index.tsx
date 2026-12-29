@@ -5,7 +5,7 @@ const SetKeyCMD = (
   ...args: string[]
 ): [JSX.Element, SetKeyChat] => {
   console.log(args);
-  let key: string = args[0];
+  const key: string = args[0];
   const setKeyChat = new SetKeyChat(setFocus, key);
   return [setKeyChat.renderHistory(), setKeyChat];
 };
