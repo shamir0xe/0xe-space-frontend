@@ -1,9 +1,12 @@
-export const isAlpha = (ch: string): boolean => ch.toUpperCase() !== ch.toLowerCase();
+/** Any script's letter (Latin, Persian, ...) or a combining mark such as Persian vowel signs. */
+export const isAlpha = (ch: string): boolean => /^[\p{L}\p{M}]$/u.test(ch);
 export const isSpace = (ch: string): boolean => ch === " ";
 export const isPunctuation = (ch: string): boolean =>
   "/\\;,.-_+=~:><\"'`$%^&*!@?#|".includes(ch);
 export const isNumber = (ch: string): boolean => "0123456789".includes(ch);
 export const isParanthesis = (ch: string): boolean => "{}()[]".includes(ch);
+/** Persian digits, punctuation and the zero-width non-joiner (نیم‌فاصله). Counts in normal mode stay ASCII digits. */
+export const isPersianSymbol = (ch: string): boolean => "۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩،؛؟«»٪\u200c".includes(ch);
 
 export const writable = (character: string): boolean =>
   character.length === 1 &&
@@ -11,7 +14,8 @@ export const writable = (character: string): boolean =>
     isAlpha(character) ||
     isSpace(character) ||
     isPunctuation(character) ||
-    isParanthesis(character));
+    isParanthesis(character) ||
+    isPersianSymbol(character));
 
 const withinWord = (character: string): boolean => !isSpace(character);
 

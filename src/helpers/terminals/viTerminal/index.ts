@@ -77,10 +77,57 @@ const ViTerminal = (
     return historyManagers[historyManagers.length - 1];
   };
 
+  /** The on-screen box of the line's i-th character, or null if it has none (e.g. no layout). */
+  const charBox = (i: number): DOMRect | null => {
+    if (!ref.current || i < 0 || i >= line.length) return null;
+    const walker = document.createTreeWalker(ref.current, NodeFilter.SHOW_TEXT);
+    let rest = i;
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const len = node.textContent?.length ?? 0;
+      if (rest < len) {
+        const range = document.createRange();
+        range.setStart(node, rest);
+        range.setEnd(node, rest + 1);
+        const box = range.getBoundingClientRect?.();
+        return box && box.height > 0 ? box : null;
+      }
+      rest -= len;
+    }
+    return null;
+  };
+
+  /**
+   * Monospace ASCII lines put the cursor at cursorPos ch. Other scripts (Persian)
+   * are drawn by a fallback font, right to left and joined, so the cursor is put
+   * on the character's real box: covering it as a block, or as a bar at its
+   * start (the right side of a right-to-left letter).
+   */
+  const placeCursor = () => {
+    const cursor = cursorRef.current;
+    if (!cursor) return;
+    cursor.style.width = "";
+    cursor.style.left = `${cursorPos}ch`;
+    if (secretRef.current || ASCII_LINE.test(line) || !ref.current) return;
+    const origin = (cursor.offsetParent ?? ref.current).getBoundingClientRect().left;
+    const atEnd = cursorPos >= line.length;
+    const i = atEnd ? line.length - 1 : cursorPos;
+    const box = charBox(i);
+    if (!box) return;
+    const rtl = RTL_CHAR.test(line[i]);
+    if (atEnd) {
+      // After the last character: on its far side.
+      cursor.style.left = `${(rtl ? box.left : box.right) - origin}px`;
+    } else if (mode === TerminalModes.INSERT) {
+      cursor.style.left = `${(rtl ? box.right - 2 : box.left) - origin}px`;
+    } else {
+      cursor.style.left = `${box.left - origin}px`;
+      if (box.width > 0) cursor.style.width = `${box.width}px`;
+    }
+  };
+
   const updateLine = () => {
     if (cursorPos < 0) cursorPos = 0;
     if (cursorPos > line.length) cursorPos = line.length;
-    if (cursorRef.current) cursorRef.current.style.left = `${cursorPos}ch`;
     if (ref.current) {
       if (secretRef.current) {
         ref.current.innerHTML = asterisk(line.length);
@@ -95,6 +142,8 @@ const ViTerminal = (
         topChatHistory().update(line);
       }
     }
+    // After the line is drawn, so the characters can be measured.
+    placeCursor();
     onLineChange(line, cursorPos);
   };
 
@@ -401,6 +450,11 @@ const ViTerminal = (
   setup();
   return [closure, onKeyPress, chatHistoryPush, chatHistoryPop, setLine, interrupt];
 };
+
+/** Lines the monospace font draws alone, one ch per character. */
+const ASCII_LINE = /^[\x20-\x7e]*$/;
+/** Right-to-left scripts: Hebrew, Arabic and Persian, and their presentation forms. */
+const RTL_CHAR = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/;
 
 /** Marks the selected text of visual mode in the rendered line. */
 export const VI_SELECTION_ATTR = "data-vi-selection";

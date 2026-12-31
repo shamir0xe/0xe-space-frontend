@@ -369,6 +369,72 @@ describe("ViTerminal", () => {
     });
   });
 
+  describe("Persian", () => {
+    afterEach(() => vi.restoreAllMocks());
+
+    /**
+     * A fake layout of "ai سلام": "ai " is 10px a character from x=0, and the
+     * Persian word is drawn right to left, 8px a letter, ending at x=30.
+     */
+    const fakeLayout = () => {
+      const box = (i: number) => {
+        const [left, width] = i < 3 ? [i * 10, 10] : [62 - (i - 3) * 8 - 8, 8];
+        return { left, right: left + width, width, height: 16 } as DOMRect;
+      };
+      vi.spyOn(document, "createRange").mockImplementation(() => {
+        let at = 0;
+        return {
+          setStart: (_n: Node, o: number) => (at = o),
+          setEnd: () => {},
+          getBoundingClientRect: () => box(at),
+        } as unknown as Range;
+      });
+    };
+
+    it("types Persian letters, digits, punctuation and the zero-width non-joiner", () => {
+      const t = setup();
+      cleanup = t.closure;
+      t.type("ai می\u200cخواهم ۲ تا، چرا؟");
+      t.key("Enter");
+      expect(t.onLineEnd).toHaveBeenCalledWith("ai می\u200cخواهم ۲ تا، چرا؟");
+    });
+
+    it("puts the cursor on a Persian letter's real box", () => {
+      fakeLayout();
+      const t = setup();
+      cleanup = t.closure;
+      t.type("ai سلام");
+      // Inserting at the end: after the last letter, on its left.
+      expect(t.cursor.style.left).toBe("30px");
+      t.key("Escape");
+      // A block on the last letter.
+      expect([t.cursor.style.left, t.cursor.style.width]).toEqual(["30px", "8px"]);
+      t.key("h");
+      expect([t.cursor.style.left, t.cursor.style.width]).toEqual(["38px", "8px"]);
+      // Inserting before a right-to-left letter: a bar on its right side.
+      t.key("i");
+      expect([t.cursor.style.left, t.cursor.style.width]).toEqual(["44px", ""]);
+      t.key("Escape");
+      t.key("0");
+      expect([t.cursor.style.left, t.cursor.style.width]).toEqual(["0px", "10px"]);
+    });
+
+    it("keeps one ch per character on ASCII lines", () => {
+      fakeLayout();
+      const t = setup();
+      cleanup = t.closure;
+      t.type("ai hello");
+      expect([t.cursor.style.left, t.cursor.style.width]).toEqual(["8ch", ""]);
+    });
+
+    it("falls back to ch when nothing can be measured", () => {
+      const t = setup();
+      cleanup = t.closure;
+      t.type("سلام");
+      expect(t.cursor.style.left).toBe("4ch");
+    });
+  });
+
   describe("Ctrl+C", () => {
     afterEach(() => {
       window.getSelection()?.removeAllRanges();

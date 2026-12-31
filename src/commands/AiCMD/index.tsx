@@ -60,7 +60,7 @@ export const AiAnswer = ({ promise }: { promise: Promise<AiReply> }) => {
       const { reply, model, costUsd, usage } = state.reply;
       return (
         <div className="text-left">
-          <p className="indent-0 whitespace-pre-wrap break-words">{reply}</p>
+          <p dir="auto" className="indent-0 whitespace-pre-wrap break-words">{reply}</p>
           <p className="indent-0 pt-1 text-xs text-gray-500">
             {shortModel(model)} · {usd(costUsd)} · session {usd(usage.session.costUsd)}
             {budget(usage)}

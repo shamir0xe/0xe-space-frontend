@@ -73,6 +73,16 @@ describe("writable", () => {
     expect(writable(".")).toBe(true);
   });
 
+  it("accepts Persian letters, digits, punctuation and the zero-width non-joiner", () => {
+    for (const ch of [..."سلامچگپژکیآءئ", "\u064e", ..."۰۹،؛؟«»", "\u200c"]) {
+      expect(writable(ch), ch).toBe(true);
+    }
+  });
+
+  it("still rejects control and invisible characters", () => {
+    for (const ch of ["\n", "\t", "\u200b", "\u0000"]) expect(writable(ch)).toBe(false);
+  });
+
   it("accepts the characters a question or a command needs", () => {
     for (const ch of ["?", "#", "|", "[", "]"]) expect(writable(ch)).toBe(true);
   });

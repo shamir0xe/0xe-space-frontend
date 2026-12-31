@@ -106,6 +106,8 @@ describe("ai command", () => {
     expect(answer.textContent).toBe("0xespace is a <b>terminal</b> site.\nTry help.");
     expect(answer.querySelector("b")).toBeNull();
     expect(answer.className).toContain("whitespace-pre-wrap");
+    // A Persian answer reads right to left.
+    expect(answer.getAttribute("dir")).toBe("auto");
     expect(footer.textContent).toBe("gpt-4.1-mini-2025-04-14 · $0.0004 · session $0.0012 · $0.12 of $0.50 used");
   });
 
