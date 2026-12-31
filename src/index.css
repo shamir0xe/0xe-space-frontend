@@ -8,7 +8,7 @@
 body {
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen",
-    "Ubuntu", "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue",
+    "Ubuntu", "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue", "Vazirmatn",
     sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -47,8 +47,19 @@ section::-webkit-scrollbar {
   font-style: normal;
 }
 
+/* Persian (and Arabic-script) letters only: the browser downloads it once a page shows them. */
+@font-face {
+  font-family: "Vazirmatn";
+  src: url("vazirmatn/fonts/webfonts/Vazirmatn%5Bwght%5D.woff2") format("woff2-variations"),
+    url("vazirmatn/fonts/webfonts/Vazirmatn%5Bwght%5D.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F;
+}
+
 :root {
-  --code-font: "FiraCode";
+  --code-font: "FiraCode", "Vazirmatn", monospace;
   --code-color: var(--gray-1);
   --topbar-h: var(--size-10);
   --footer-h: var(--size-9);
@@ -67,7 +78,7 @@ body {
   background-color: var(--background-color);
   direction: ltr;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen",
-    "Ubuntu", "Cantarell", "Droid Sans", "Helvetica Neue", sans-serif;
+    "Ubuntu", "Cantarell", "Droid Sans", "Helvetica Neue", "Vazirmatn", sans-serif;
 }
 
 p {
