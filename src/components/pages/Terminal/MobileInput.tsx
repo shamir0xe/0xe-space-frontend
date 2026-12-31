@@ -132,8 +132,8 @@ const MobileInput = ({ bridge, secretRef, getFocus, onFocusChange }: MobileInput
     if (e.key === Keys.ENTER) {
       e.preventDefault();
       bridge.current.press(Keys.ENTER);
-    } else if (e.key === Keys.ARROW_UP || e.key === Keys.ARROW_DOWN) {
-      // A hardware keyboard on a tablet: step through the history.
+    } else if (e.key === Keys.ARROW_UP || e.key === Keys.ARROW_DOWN || e.key === Keys.TAB) {
+      // A hardware keyboard on a tablet: step through the history, complete a command.
       e.preventDefault();
       bridge.current.press(e.key);
     }
@@ -168,12 +168,23 @@ const MobileInput = ({ bridge, secretRef, getFocus, onFocusChange }: MobileInput
 };
 
 /**
- * Arrow keys and Ctrl+C, which phone keyboards lack, shown under the current line while typing.
+ * Tab, the arrow keys and Ctrl+C, which phone keyboards lack, shown under the current line while typing.
  * It is part of the page, not pinned to the keyboard: pinning needs the
  * visual viewport, whose updates lag on phones and made the bar flicker.
  */
 export const ArrowBar = ({ bridge }: { bridge: React.MutableRefObject<TerminalBridge> }) => (
   <div role="toolbar" aria-label="Terminal keys" className="flex gap-2 mt-2">
+    <button
+      type="button"
+      aria-label="Complete the command (Tab)"
+      className="min-w-11 px-3 py-1.5 rounded bg-gray-700 active:bg-gray-500 text-white text-base leading-none font-mono"
+      // Don't take the focus from the input, or the keyboard closes.
+      onPointerDown={(e) => e.preventDefault()}
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={() => bridge.current.press(Keys.TAB)}
+    >
+      Tab
+    </button>
     {ARROWS.map(([key, label, title]) => (
       <button
         key={key}

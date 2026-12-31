@@ -120,14 +120,25 @@ describe("MobileInput", () => {
     const bridge = fakeBridge();
     await render(bridge);
     const buttons = [...el.querySelectorAll<HTMLButtonElement>('[role="toolbar"] button')];
-    expect(buttons.map((b) => b.textContent)).toEqual(["←", "↑", "↓", "→", "^C"]);
+    expect(buttons.map((b) => b.textContent)).toEqual(["Tab", "←", "↑", "↓", "→", "^C"]);
 
     // Taking the focus would close the keyboard.
     const down = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
-    buttons[1].dispatchEvent(down);
+    buttons[2].dispatchEvent(down);
     expect(down.defaultPrevented).toBe(true);
-    await act(async () => buttons[1].click());
+    await act(async () => buttons[2].click());
     expect(bridge.current.press).toHaveBeenLastCalledWith("ArrowUp");
+  });
+
+  it("arrow bar's Tab button completes the command, keeping the keyboard open", async () => {
+    const bridge = fakeBridge();
+    await render(bridge);
+    const tab = el.querySelector<HTMLButtonElement>('[aria-label="Complete the command (Tab)"]')!;
+    const down = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
+    tab.dispatchEvent(down);
+    expect(down.defaultPrevented).toBe(true);
+    await act(async () => tab.click());
+    expect(bridge.current.press).toHaveBeenLastCalledWith("Tab");
   });
 
   it("arrow bar's ^C button interrupts like Ctrl+C", async () => {
