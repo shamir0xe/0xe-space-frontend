@@ -7,6 +7,8 @@ type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 type RequestOptions = {
   query?: Query;
   body?: unknown;
+  /** Aborts the request (e.g. on Ctrl+C); the promise then rejects with an AbortError. */
+  signal?: AbortSignal;
 };
 
 /** An error returned by the API: `{"error": {"code": ..., "message": ...}}`. */
@@ -75,13 +77,14 @@ export default class BaseAPI {
   protected static async request<T>(
     method: Method,
     path: string,
-    { query, body }: RequestOptions = {},
+    { query, body, signal }: RequestOptions = {},
   ): Promise<T> {
     const send = (withToken: boolean) =>
       fetch(this.makeURL(path, query), {
         method,
         headers: this.makeHeaders(withToken),
         body: body === undefined ? undefined : JSON.stringify(body),
+        signal,
       });
 
     const hadToken = CookiesFacade.readToken() !== null;
@@ -126,8 +129,8 @@ export default class BaseAPI {
     return this.request<T>("GET", path, { query });
   }
 
-  protected static post<T>(path: string, body?: unknown): Promise<T> {
-    return this.request<T>("POST", path, { body });
+  protected static post<T>(path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+    return this.request<T>("POST", path, { body, signal });
   }
 
   protected static put<T>(path: string, body?: unknown): Promise<T> {

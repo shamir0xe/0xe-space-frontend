@@ -31,6 +31,14 @@ const contents = {
       description: "Blog posts, comments and ratings from the terminal",
     },
     {
+      name: "ai",
+      options: {
+        "<question>": "Asks the AI; it remembers this session's questions (login required)",
+        "--usage": "Shows what this session spent",
+      },
+      description: "Talk to an AI assistant (Ctrl+C cancels a question)",
+    },
+    {
       name: "lobby",
       options: LOBBY_SUBCOMMANDS,
       description: "Chat rooms: list, create and manage lobbies (or use the Lobby tab)",

@@ -14,6 +14,7 @@ import Header from "../Header";
 import useTerminalEngine from "@/components/pages/Terminal/useTerminalEngine";
 import NavLinks from "../Header/NavLinks";
 import LobbyNotice from "../Lobby/LobbyNotice";
+import { cancelAiRequests } from "@/commands/AiCMD/pending";
 
 const Home = () => {
   const containerRef = useRef<HTMLElement>(null);
@@ -31,6 +32,7 @@ const Home = () => {
         // Ctrl+C, like in a shell: stop the auto-typing and the running chat,
         // leave the abandoned line in the output and give a fresh prompt.
         TypeSetterMediator.cancel();
+        cancelAiRequests();
         const curChat = chat.current;
         if (curChat == null) {
           setCommands((commands) => [...commands, `${line}^C`]);

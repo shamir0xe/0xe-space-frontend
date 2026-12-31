@@ -27,6 +27,7 @@ import PostCMD from "@/commands/PostCMD";
 import CvCMD from "@/commands/CvCMD";
 import KeysCMD from "@/commands/KeysCMD";
 import LobbyCMD from "@/commands/LobbyCMD";
+import AiCMD from "@/commands/AiCMD";
 
 type UserPropertyType = {
   getUser: () => User;
@@ -91,6 +92,9 @@ const CommandMediator = (
       break;
     case CommandTypes.LOBBY:
       [output, interactiveChat] = LobbyCMD(navigate, ...args);
+      break;
+    case CommandTypes.AI:
+      output = AiCMD(...args);
       break;
     case CommandTypes.KEYS:
       output = <KeysCMD />;
