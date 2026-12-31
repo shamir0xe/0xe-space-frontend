@@ -16,6 +16,8 @@ interface ViTerminalParams {
   onLineChange?: (line: string, cursor: number) => void;
   /** Ctrl+C: called with the abandoned line, after the line was cleared. */
   onInterrupt?: (line: string) => void;
+  /** Tab in insert mode: the line and cursor to put in its place, or null to leave it. */
+  onComplete?: (line: string, cursor: number) => { line: string; cursor: number } | null;
 }
 
 /** Marks the hidden touch input; its key events are handled by the input itself. */
@@ -56,6 +58,7 @@ const ViTerminal = (
     onLineEnd = () => { },
     onLineChange = () => { },
     onInterrupt = () => { },
+    onComplete = () => null,
   } = params;
   let mode = TerminalModes.INSERT;
   let line = "";
@@ -239,6 +242,18 @@ const ViTerminal = (
       cursorPos = 0;
       internalMode = InternalModes.NORMAL;
       updateLine();
+      return;
+    }
+    if (e.key === Keys.TAB) {
+      // The terminal has the keys: Tab completes instead of moving the focus.
+      if (e.preventDefault) e.preventDefault();
+      if (mode !== TerminalModes.INSERT || secretRef.current) return;
+      const done = onComplete(line, cursorPos);
+      if (done) {
+        line = done.line;
+        cursorPos = done.cursor;
+        updateLine();
+      }
       return;
     }
     switch (mode) {

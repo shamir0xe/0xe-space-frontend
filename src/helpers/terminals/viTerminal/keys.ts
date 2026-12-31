@@ -22,6 +22,7 @@ const Keys = {
   PERCENTAGE: "%",
   ESCAPE: "Escape",
   ENTER: "Enter",
+  TAB: "Tab",
   BACKSPACE: "Backspace",
   FORWARD_SLASH: "/",
   ARROW_UP: "ArrowUp",

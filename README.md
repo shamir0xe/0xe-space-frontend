@@ -13,6 +13,7 @@ A personal portfolio website built as an interactive terminal. Navigate with Uni
 - **Dynamic content** — social links and about-me text served from the backend via keyed API
 - **AI** — `ai <question>` asks an AI through the backend (OpenRouter), for logged-in users; it remembers the session's earlier questions, spins (`| / - \`) while waiting, shows what each answer cost, and Ctrl+C cancels a question
 - **Flash cards** — `translate` turns a word or phrase (English → Persian by default, any languages with `--from`/`--to`) into a card of your own, filled in by the AI: IPA, a "sounds like" respelling, the Persian meaning, phrases, similar and opposite words, a tip and examples. `flash-card` studies them with Anki's SM-2 scheduling: the answer stays blurred until you press Enter or click, then Again/Hard/Good/Easy (1–4) shows when each brings the card back
+- **Tab completion** — Tab completes a command name like bash (`fla` → `flash-card`); a second Tab lists the matches when several fit
 - **Lobbies** — chat rooms in the terminal's look (`@user> message`, typed with the same vi prompt), public or invite-only, with live messages over server-sent events, older messages loaded on demand, and unread counts: a badge on the pink Lobby tab, a "new messages" line above the terminal prompt and `*` before lobbies with unread messages
 - **Ctrl+C** — cancels the line being typed, a multi-step command or the auto-typing, like in a shell (`^C` button on phones)
 

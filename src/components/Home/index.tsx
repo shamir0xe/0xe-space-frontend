@@ -15,6 +15,9 @@ import useTerminalEngine from "@/components/pages/Terminal/useTerminalEngine";
 import NavLinks from "../Header/NavLinks";
 import LobbyNotice from "../Lobby/LobbyNotice";
 import { cancelAiRequests } from "@/commands/AiCMD/pending";
+import { complete } from "@/helpers/completion";
+
+const COMMAND_NAMES = Object.values(CommandTypes) as string[];
 
 const Home = () => {
   const containerRef = useRef<HTMLElement>(null);
@@ -25,9 +28,33 @@ const Home = () => {
   const { user, setUser, getUser } = useAuth();
   const { focus, getFocus, setFocus } = useCursor();
   const navigate = useNavigate();
+  /** The line of the last Tab that had several matches: a second Tab on it lists them. */
+  const ambiguousTab = useRef<string | null>(null);
 
   const { terminalRef, cursorRef, positionRef, secretRef, bridge, engine, animation, mode, showLine } =
     useTerminalEngine({
+      onComplete: (line: string, cursor: number) => {
+        // Command names only, at the prompt: not inside an interactive command.
+        if (chat.current != null) return null;
+        const done = complete(line, cursor, COMMAND_NAMES);
+        const listed = done?.candidates;
+        if (!listed) {
+          ambiguousTab.current = null;
+          return done;
+        }
+        if (ambiguousTab.current !== line) {
+          ambiguousTab.current = line;
+          return null;
+        }
+        // Like bash: the second Tab shows the matches, and the line stays as typed.
+        ambiguousTab.current = null;
+        setCommands((commands) => [...commands, line]);
+        setResponses((responses) => [
+          ...responses,
+          <div className="text-left text-gray-300 break-words">{listed.join("  ")}</div>,
+        ]);
+        return null;
+      },
       onInterrupt: (line: string) => {
         // Ctrl+C, like in a shell: stop the auto-typing and the running chat,
         // leave the abandoned line in the output and give a fresh prompt.

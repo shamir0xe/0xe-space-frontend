@@ -10,6 +10,8 @@ export type TerminalHandlers = {
   onLineEnd: (line: string) => void;
   /** Ctrl+C: the abandoned line, already cleared. */
   onInterrupt?: (line: string) => void;
+  /** Tab: the completed line and cursor, or null to leave the line alone. */
+  onComplete?: (line: string, cursor: number) => { line: string; cursor: number } | null;
 };
 
 export type TerminalEngine = {
@@ -73,6 +75,7 @@ const useTerminalEngine = (handlers: TerminalHandlers) => {
       },
       onLineEnd: (line) => handlersRef.current.onLineEnd(line),
       onInterrupt: (line) => handlersRef.current.onInterrupt?.(line),
+      onComplete: (line, cursor) => handlersRef.current.onComplete?.(line, cursor) ?? null,
     });
     bridge.current.setLine = setLine;
     bridge.current.press = (key) => press({ key } as KeyboardEvent);
