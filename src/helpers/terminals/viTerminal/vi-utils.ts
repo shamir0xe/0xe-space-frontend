@@ -1,9 +1,9 @@
 export const isAlpha = (ch: string): boolean => ch.toUpperCase() !== ch.toLowerCase();
 export const isSpace = (ch: string): boolean => ch === " ";
 export const isPunctuation = (ch: string): boolean =>
-  "/\\;,.-_+=~:><\"'`$%^&*!@".includes(ch);
+  "/\\;,.-_+=~:><\"'`$%^&*!@?#|".includes(ch);
 export const isNumber = (ch: string): boolean => "0123456789".includes(ch);
-export const isParanthesis = (ch: string): boolean => "{}()".includes(ch);
+export const isParanthesis = (ch: string): boolean => "{}()[]".includes(ch);
 
 export const writable = (character: string): boolean =>
   character.length === 1 &&

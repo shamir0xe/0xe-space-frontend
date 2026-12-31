@@ -73,6 +73,10 @@ describe("writable", () => {
     expect(writable(".")).toBe(true);
   });
 
+  it("accepts the characters a question or a command needs", () => {
+    for (const ch of ["?", "#", "|", "[", "]"]) expect(writable(ch)).toBe(true);
+  });
+
   it("rejects multi-character strings", () => {
     expect(writable("ab")).toBe(false);
   });
