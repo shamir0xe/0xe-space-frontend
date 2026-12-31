@@ -39,6 +39,23 @@ const contents = {
       description: "Talk to an AI assistant (Ctrl+C cancels a question)",
     },
     {
+      name: "translate",
+      options: {
+        "<word or phrase>": "English to Persian, filled in by the AI, saved as a flash card (login required)",
+        "--from <lang> --to <lang>": "Other languages, e.g. --from persian --to german",
+        "--no-card": "Translate without saving a card",
+      },
+      description: "Translate into your own vocabulary flash cards",
+    },
+    {
+      name: "flash-card",
+      options: {
+        "ls [page]": "Lists your cards",
+        "rm <word>": "Deletes a card",
+      },
+      description: "Practice your cards with Anki's algorithm (Enter flips, 1-4 answers)",
+    },
+    {
       name: "lobby",
       options: LOBBY_SUBCOMMANDS,
       description: "Chat rooms: list, create and manage lobbies (or use the Lobby tab)",

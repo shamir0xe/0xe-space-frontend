@@ -28,6 +28,8 @@ import CvCMD from "@/commands/CvCMD";
 import KeysCMD from "@/commands/KeysCMD";
 import LobbyCMD from "@/commands/LobbyCMD";
 import AiCMD from "@/commands/AiCMD";
+import TranslateCMD from "@/commands/TranslateCMD";
+import FlashCardCMD from "@/commands/FlashCardCMD";
 
 type UserPropertyType = {
   getUser: () => User;
@@ -95,6 +97,12 @@ const CommandMediator = (
       break;
     case CommandTypes.AI:
       output = AiCMD(...args);
+      break;
+    case CommandTypes.TRANSLATE:
+      output = TranslateCMD(...args);
+      break;
+    case CommandTypes.FLASH_CARD:
+      [output, interactiveChat] = FlashCardCMD(...args);
       break;
     case CommandTypes.KEYS:
       output = <KeysCMD />;

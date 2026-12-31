@@ -1,4 +1,5 @@
 import { ApiError, errorMessage } from "@/facades/apiCall/base";
+import { AiUsage } from "@/models/ai";
 
 /** "$0.0004" or "$0.50": costs under a cent keep 4 decimals. */
 export const usd = (n: number): string => {
@@ -22,3 +23,7 @@ export const aiError = (e: unknown): string => {
   }
   return `ai: ${errorMessage(e)}`;
 };
+
+/** " · $0.12 of $0.50 used", or nothing without a cap (admins). */
+export const budget = (u: AiUsage) =>
+  u.limitUsd === null ? "" : ` · ${usd(u.totalCostUsd)} of ${usd(u.limitUsd)} used`;

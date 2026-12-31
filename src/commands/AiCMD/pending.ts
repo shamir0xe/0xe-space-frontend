@@ -18,3 +18,17 @@ export const cancelAiRequests = (): boolean => {
   pending.clear();
   return had;
 };
+
+/**
+ * Starts an AI call once, when the command runs (a re-render must not ask, and
+ * pay, again), with a signal Ctrl+C aborts.
+ */
+export const startAiCall = <T,>(call: (signal: AbortSignal) => Promise<T>): Promise<T> => {
+  const controller = trackAiRequest();
+  const promise = call(controller.signal);
+  promise.then(
+    () => untrackAiRequest(controller),
+    () => untrackAiRequest(controller),
+  );
+  return promise;
+};

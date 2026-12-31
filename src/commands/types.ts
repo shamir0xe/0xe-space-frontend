@@ -24,6 +24,8 @@ enum Commands {
   KEYS = "keys",
   LOBBY = "lobby",
   AI = "ai",
+  TRANSLATE = "translate",
+  FLASH_CARD = "flash-card",
   RELOAD = "reload",
   CONFIRM_CODE = "confirm_code",
   RESEND_CODE = "resend_code",

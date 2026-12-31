@@ -12,6 +12,7 @@ A personal portfolio website built as an interactive terminal. Navigate with Uni
 - **Authentication** — login, register with email confirmation, resend code, logout
 - **Dynamic content** — social links and about-me text served from the backend via keyed API
 - **AI** — `ai <question>` asks an AI through the backend (OpenRouter), for logged-in users; it remembers the session's earlier questions, spins (`| / - \`) while waiting, shows what each answer cost, and Ctrl+C cancels a question
+- **Flash cards** — `translate` turns a word or phrase (English → Persian by default, any languages with `--from`/`--to`) into a card of your own, filled in by the AI: IPA, a "sounds like" respelling, the Persian meaning, phrases, similar and opposite words, a tip and examples. `flash-card` studies them with Anki's SM-2 scheduling: the answer stays blurred until you press Enter or click, then Again/Hard/Good/Easy (1–4) shows when each brings the card back
 - **Lobbies** — chat rooms in the terminal's look (`@user> message`, typed with the same vi prompt), public or invite-only, with live messages over server-sent events, older messages loaded on demand, and unread counts: a badge on the pink Lobby tab, a "new messages" line above the terminal prompt and `*` before lobbies with unread messages
 - **Ctrl+C** — cancels the line being typed, a multi-step command or the auto-typing, like in a shell (`^C` button on phones)
 
@@ -45,6 +46,10 @@ A personal portfolio website built as an interactive terminal. Navigate with Uni
 | `lobby close <name>` | Close a lobby for good, after typing its name (owner or admin) |
 | `ai <question>` | Ask the AI (login required); it remembers this session's questions. Shows the model, the cost, the session's cost and your budget |
 | `ai --usage` | What this session spent, and your total and budget |
+| `translate [--from <lang>] [--to <lang>] [--no-card] <text>` | Translate (English → Persian by default) and save it as one of your flash cards (login required); `--no-card` only translates. A word you already have costs nothing |
+| `flash-card` | Study your due cards: Enter (or click) shows the answer, then 1–4 (or the buttons) answer Again/Hard/Good/Easy, Enter alone is Good; `q` or Ctrl+C stops |
+| `flash-card ls [page]` | List your cards and when each is due |
+| `flash-card rm <word>` | Delete a card |
 | `login` | Sign in with username or email |
 | `register` | Create account |
 | `confirm_code` | Verify your email with the received code (logs you in) |

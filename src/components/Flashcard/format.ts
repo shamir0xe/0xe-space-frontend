@@ -1,0 +1,21 @@
+/** Anki-style button labels: "<1m", "6m", "10m", "1d", "4d", "1.2mo", "2.1y". */
+export const interval = (seconds: number): string => {
+  if (seconds < 60) return "<1m";
+  // Each unit goes up to the next once it rounds there: 23.9 hours is "1d", not "24h".
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 60) return `${minutes}m`;
+  const hours = Math.round(seconds / 3600);
+  if (hours < 24) return `${hours}h`;
+  const days = seconds / 86400;
+  if (Math.round(days) < 30) return `${Math.round(days)}d`;
+  const short = (n: number) => n.toFixed(1).replace(/\.0$/, "");
+  if (days < 365) return `${short(days / 30)}mo`;
+  return `${short(days / 365)}y`;
+};
+
+export const RATINGS = [
+  { rating: 1, label: "Again", color: "!bg-red-800" },
+  { rating: 2, label: "Hard", color: "!bg-amber-700" },
+  { rating: 3, label: "Good", color: "!bg-emerald-700" },
+  { rating: 4, label: "Easy", color: "!bg-sky-700" },
+] as const;
