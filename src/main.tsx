@@ -11,6 +11,13 @@ import { AuthProvider } from "./components/AuthContext.tsx";
 import { CursorProvider } from "./components/CursorContext.tsx";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 
+// Makes the site installable as an app (see public/sw.js; it caches nothing).
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch(() => {});
+  });
+}
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <AuthProvider>
