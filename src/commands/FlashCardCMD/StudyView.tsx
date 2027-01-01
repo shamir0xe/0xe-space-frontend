@@ -55,7 +55,7 @@ const StudyView = ({ session }: { session: StudySession }) => {
             </div>
           )}
         </div>
-        <div className="flex justify-center min-h-8">
+        <div className="flex items-center justify-center min-h-8">
           {!s.revealed ? (
             <Button onMouseDown={() => session.reveal()}>Show answer</Button>
           ) : (
