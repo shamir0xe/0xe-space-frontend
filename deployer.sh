@@ -34,5 +34,7 @@ echo 'Linking current release'
 rm -f "$output_dir"/current
 ln -nfs "$new_release_dir" "$output_dir"/current
 
+# No sudo: the deploying user owns the nginx folder. Once per server:
+#   sudo chown -R "$USER": /usr/share/nginx/0xespace.com
 echo 'Copying the dist'
-sudo rsync -av "$output_dir"/current/dist/ /usr/share/nginx/0xespace.com/
+rsync -av "$output_dir"/current/dist/ /usr/share/nginx/0xespace.com/
