@@ -1,7 +1,7 @@
 import { FlashcardAPI } from "@/facades/apiCall";
 import { hasDetails } from "@/components/Flashcard/format";
 import { ApiError, errorMessage } from "@/facades/apiCall/base";
-import { Flashcard, Previews, Rating, StudyCounts, StudyStep } from "@/models/flashcard";
+import { Flashcard, Previews, Rating, StudyCounts, StudyStep, Upcoming } from "@/models/flashcard";
 
 /** No usable reply (offline, timed out, server trouble): what was sent may or may not have arrived. */
 const isConnectionProblem = (e: unknown) => !(e instanceof ApiError) || e.status >= 500;
@@ -11,6 +11,7 @@ export type StudyState = {
   card: Flashcard | null;
   previews: Previews | null;
   counts: StudyCounts;
+  upcoming: Upcoming;
   /** The back is shown. */
   revealed: boolean;
   /** "Read more": the card also shows its details. */
@@ -31,6 +32,7 @@ export type StudyState = {
 export class StudySession {
   state: StudyState = {
     status: "loading", card: null, previews: null, counts: { new: 0, learning: 0, review: 0 },
+    upcoming: { count: 0, nextAt: null },
     revealed: false, expanded: false, busy: false, failed: false, reviewed: 0, error: "", hint: "",
   };
   /** The answer given to the card on screen, kept for retry(). */
@@ -107,10 +109,10 @@ export class StudySession {
   private async send(request: () => Promise<StudyStep>) {
     this.set({ busy: true, failed: false, hint: "" });
     try {
-      const { card, previews, counts } = await request();
+      const { card, previews, counts, upcoming } = await request();
       if (this.state.status === "ended") return;
       this.set({
-        card, previews, counts, status: card ? "card" : "done", revealed: false, expanded: false, busy: false,
+        card, previews, counts, upcoming, status: card ? "card" : "done", revealed: false, expanded: false, busy: false,
         reviewed: this.state.reviewed + 1,
       });
     } catch (e) {

@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import Button from "@/components/Button";
 import { CardDetails, StudyAnswer, StudyFront } from "@/components/Flashcard/CardView";
-import { hasDetails, interval, RATINGS } from "@/components/Flashcard/format";
+import { hasDetails, interval, RATINGS, reviewDay } from "@/components/Flashcard/format";
 import { StudySession } from "./session";
 
 const Counts = ({ s }: { s: StudySession["state"] }) => (
@@ -9,8 +9,13 @@ const Counts = ({ s }: { s: StudySession["state"] }) => (
     <span className="text-sky-400">{s.counts.new} new</span> ·{" "}
     <span className="text-red-400">{s.counts.learning} learning</span> ·{" "}
     <span className="text-emerald-400">{s.counts.review} to review</span>
+    {s.upcoming.count > 0 && <span className="text-gray-400"> · {s.upcoming.count} upcoming</span>}
   </p>
 );
+
+/** The reviews left for another day, e.g. "2 cards scheduled, next review tomorrow. " */
+const scheduled = ({ count, nextAt }: StudySession["state"]["upcoming"]) =>
+  count > 0 && nextAt ? `${count} ${count === 1 ? "card" : "cards"} scheduled, next review ${reviewDay(nextAt)}. ` : "";
 
 /** Keeps the focus, and so the phone keyboard, where it is. */
 const keepFocus = (e: React.MouseEvent) => e.preventDefault();
@@ -48,6 +53,7 @@ const StudyView = ({ session }: { session: StudySession }) => {
       return (
         <div className="text-left">
           {s.reviewed > 0 ? `Done for now: ${s.reviewed} answered. ` : "Nothing to study right now. "}
+          {scheduled(s.upcoming)}
           <span className="text-gray-400">
             Add cards with translate. Press Enter to get back to the prompt.
           </span>

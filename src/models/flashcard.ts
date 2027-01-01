@@ -54,9 +54,13 @@ export type Previews = Record<Rating, number>;
 
 export type StudyCounts = { new: number; learning: number; review: number };
 
+/** Reviews scheduled for after today, and when the first ones can be studied (null without any). */
+export type Upcoming = { count: number; nextAt: Date | null };
+
 /** The card to study now (null when nothing is due) and what's left. */
 export type StudyStep = {
   card: Flashcard | null;
   previews: Previews | null;
   counts: StudyCounts;
+  upcoming: Upcoming;
 };

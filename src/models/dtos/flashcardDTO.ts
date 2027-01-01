@@ -58,5 +58,9 @@ export const studyStepDTO = (data: any): StudyStep => ({
     learning: Number(data?.counts?.learning ?? 0),
     review: Number(data?.counts?.review ?? 0),
   },
+  upcoming: {
+    count: Number(data?.upcoming?.count ?? 0),
+    nextAt: data?.upcoming?.next_at ? new Date(data.upcoming.next_at) : null,
+  },
 });
 /* eslint-enable @typescript-eslint/no-explicit-any */

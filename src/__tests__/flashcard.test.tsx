@@ -8,7 +8,7 @@ import { parseTranslateArgs } from "@/commands/TranslateCMD/args";
 import FlashCardCMD from "@/commands/FlashCardCMD";
 import { StudyChat } from "@/commands/FlashCardCMD/StudyChat";
 import { cancelAiRequests } from "@/commands/AiCMD/pending";
-import { interval } from "@/components/Flashcard/format";
+import { interval, reviewDay } from "@/components/Flashcard/format";
 import { ChatStates } from "@/helpers/chat/Chat";
 import contents from "@/commands/HelpCMD/contents";
 import { STUDY_TIMEOUT_MS } from "@/facades/apiCall/flashcard";
@@ -268,6 +268,35 @@ describe("flash-card", () => {
     expect(chat.state).toBe(ChatStates.SUCCESS);
   });
 
+  it("shows the reviews scheduled for another day, while studying and when done", async () => {
+    const now = new Date();
+    const upcoming = (count: number, days: number) => ({
+      count,
+      next_at: new Date(now.getFullYear(), now.getMonth(), now.getDate() + days, 12).toISOString(),
+    });
+    await study(
+      { status: 200, body: { ...step("amenity"), upcoming: upcoming(1, 4) } },
+      { status: 200, body: { ...step(null, { new: 0, learning: 0, review: 0 }), upcoming: upcoming(2, 1) } },
+    );
+    expect(el.textContent).toContain("1 new · 0 learning · 0 to review · 1 upcoming");
+    await press(button("Show answer"));
+    await press(button("Easy"));
+    await settle();
+    expect(el.textContent).toContain("Done for now: 1 answered. 2 cards scheduled, next review tomorrow.");
+  });
+
+  it("leaves scheduled reviews out when there are none, or the API doesn't send them", async () => {
+    await study(
+      { status: 200, body: { ...step("amenity"), upcoming: { count: 0, next_at: null } } },
+      { status: 200, body: step(null, { new: 0, learning: 0, review: 0 }) },
+    );
+    expect(el.textContent).not.toContain("upcoming");
+    await press(button("Show answer"));
+    await press(button("Good"));
+    await settle();
+    expect(el.textContent).toContain("Done for now: 1 answered. Add cards");
+  });
+
   it("stops on Ctrl+C, and its buttons stop working", async () => {
     const { calls, chat } = await study({ status: 200, body: step("amenity") });
     await act(async () => void (await chat.recieve("")));
@@ -406,4 +435,13 @@ describe("intervals", () => {
     [86400 * 45, "1.5mo"],
     [86400 * 365 * 2, "2y"],
   ])("%i s is %s", (s, label) => expect(interval(s)).toBe(label));
+});
+
+describe("reviewDay", () => {
+  const now = new Date(2027, 0, 1, 23, 30);
+  it.each([
+    [new Date(2027, 0, 1, 23, 45), "today at 23:45"],
+    [new Date(2027, 0, 2, 1, 0), "tomorrow"],
+    [new Date(2027, 0, 5, 1, 0), "in 4 days"],
+  ])("%s is %s", (at, label) => expect(reviewDay(at, now)).toBe(label));
 });

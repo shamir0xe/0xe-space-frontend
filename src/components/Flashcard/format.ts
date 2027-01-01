@@ -15,6 +15,17 @@ export const interval = (seconds: number): string => {
   return `${short(days / 365)}y`;
 };
 
+/** The day of a coming review, in local time: "today at 01:00", "tomorrow", "in 4 days". */
+export const reviewDay = (at: Date, now = new Date()): string => {
+  // Rounded, as days are 23 or 25 hours long when the clocks change.
+  const midnight = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const days = Math.round((midnight(at) - midnight(now)) / 86400_000);
+  if (days > 1) return `in ${days} days`;
+  if (days === 1) return "tomorrow";
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `today at ${two(at.getHours())}:${two(at.getMinutes())}`;
+};
+
 export const RATINGS = [
   { rating: 1, label: "Again", color: "!bg-red-800" },
   { rating: 2, label: "Hard", color: "!bg-amber-700" },
