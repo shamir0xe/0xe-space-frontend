@@ -18,7 +18,9 @@ export class StudyChat extends Chat {
       this.state = ChatStates.SUCCESS;
       return this.renderHistory();
     }
-    await this.session.input(line);
+    // Not awaited: the view follows the session by itself, and a slow answer
+    // finishing after q would end this chat a second time.
+    void this.session.input(line);
     if (this.session.state.status === "ended") this.state = ChatStates.SUCCESS;
     return this.renderHistory();
   }

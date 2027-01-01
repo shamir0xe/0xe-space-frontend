@@ -12,6 +12,19 @@ export type TranslateOptions = {
   signal?: AbortSignal;
 };
 
+/** Studying gives up on a request after this long; phones can leave one hanging forever. */
+export const STUDY_TIMEOUT_MS = 10_000;
+
+const withTimeout = async <T,>(call: (signal: AbortSignal) => Promise<T>): Promise<T> => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), STUDY_TIMEOUT_MS);
+  try {
+    return await call(controller.signal);
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
 export class FlashcardAPI extends BaseAPI {
   /** Translates text (English → Persian by default) into a card of the user's. */
   static async translate(text: string, { from, to, save, signal }: TranslateOptions = {}): Promise<Translation> {
@@ -19,12 +32,14 @@ export class FlashcardAPI extends BaseAPI {
   }
 
   static async next(): Promise<StudyStep> {
-    return studyStepDTO(await this.get("/flashcards/next"));
+    return studyStepDTO(await withTimeout((signal) => this.request("GET", "/flashcards/next", { signal })));
   }
 
   /** Answers the card and returns what to study next. */
   static async review(id: string, rating: Rating): Promise<StudyStep> {
-    return studyStepDTO(await this.post(`/flashcards/${encodeURIComponent(id)}/review`, { rating }));
+    return studyStepDTO(
+      await withTimeout((signal) => this.post(`/flashcards/${encodeURIComponent(id)}/review`, { rating }, signal)),
+    );
   }
 
   static async list(page = 1, pageSize = 20): Promise<Page<Flashcard>> {

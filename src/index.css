@@ -95,3 +95,24 @@ p {
   background-color: #f59e0b;
   color: #111827;
 }
+
+/* A flash card that is waiting for the server. The delay hides it on a fast connection. */
+@keyframes flashcard-busy {
+  from {
+    opacity: 0.6;
+  }
+  to {
+    opacity: 0.35;
+  }
+}
+
+.flashcard-busy {
+  animation: flashcard-busy 0.8s ease-in-out 0.3s infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flashcard-busy {
+    animation: none;
+    opacity: 0.5;
+  }
+}

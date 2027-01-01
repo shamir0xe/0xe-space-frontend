@@ -11,6 +11,7 @@ import { cancelAiRequests } from "@/commands/AiCMD/pending";
 import { interval } from "@/components/Flashcard/format";
 import { ChatStates } from "@/helpers/chat/Chat";
 import contents from "@/commands/HelpCMD/contents";
+import { STUDY_TIMEOUT_MS } from "@/facades/apiCall/flashcard";
 import { clearCookies, mockFetch } from "./helpers";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -62,8 +63,12 @@ const mount = async (node: JSX.Element) => {
 };
 const settle = () => act(async () => {});
 const button = (label: string) =>
-  [...el.querySelectorAll("a")].find((a) => a.textContent?.trim().startsWith(label)) as HTMLElement;
-const press = (b: HTMLElement) => act(async () => void b.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })));
+  [...el.querySelectorAll("a, button")].find((a) => a.textContent?.trim().startsWith(label)) as HTMLElement;
+const press = (b: HTMLElement) =>
+  act(async () => {
+    b.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
+    b.click();
+  });
 
 beforeEach(() => {
   clearCookies();
@@ -271,6 +276,97 @@ describe("flash-card", () => {
     await settle();
     expect(el.textContent).toContain("stopped after 0 answered");
     expect(calls).toHaveLength(1);
+  });
+
+  describe("with a bad connection", () => {
+    type Reply = "hang" | "offline" | { status: number; body?: unknown };
+    // Like mockFetch, but a request can also hang until it is aborted, or fail.
+    const studyWith = async (...replies: Reply[]) => {
+      CookiesFacade.saveToken("tok");
+      const calls: string[] = [];
+      vi.stubGlobal("fetch", vi.fn((url: string, init: RequestInit) => {
+        calls.push(`${init.method} ${url.replace("http://api.test/api/v1/flashcards/", "")} ${init.body ?? ""}`.trim());
+        const reply = replies.shift()!;
+        if (reply === "offline") return Promise.reject(new TypeError("Load failed"));
+        if (reply === "hang") {
+          return new Promise((_, reject) =>
+            init.signal!.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError"))));
+        }
+        return Promise.resolve(new Response(JSON.stringify(reply.body), { status: reply.status }));
+      }));
+      const [view, chat] = FlashCardCMD();
+      await mount(view);
+      await settle();
+      return { calls, chat: chat as StudyChat };
+    };
+    const ok = (body: unknown) => ({ status: 200, body });
+    const good = async () => {
+      await press(button("Show answer"));
+      await press(button("Good"));
+      await settle();
+    };
+
+    it("disables the card while waiting, then gives up and offers to try again", async () => {
+      vi.useFakeTimers();
+      try {
+        const { calls } = await studyWith(ok(step("amenity")), "hang");
+        await good();
+        const ratings = ["Again", "Hard", "Good", "Easy"].map((l) => button(l) as HTMLButtonElement);
+        expect(ratings.every((b) => b.disabled)).toBe(true);
+        expect(back().className).toContain("flashcard-busy");
+        await press(button("Easy"));
+        expect(calls).toHaveLength(2);
+
+        await act(async () => void (await vi.advanceTimersByTimeAsync(STUDY_TIMEOUT_MS)));
+        expect(el.textContent).toContain("Connection problem");
+        expect(button("Try again")).toBeDefined();
+        expect(button("Good")).toBeUndefined();
+        expect(back().className).not.toContain("flashcard-busy");
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("sends the answer again when it didn't arrive", async () => {
+      const { calls } = await studyWith(ok(step("amenity")), "offline", ok(step("amenity")), ok(step("vivid")));
+      await good();
+      await press(button("Try again"));
+      await settle();
+      expect(calls).toEqual(["GET next", 'POST C-amenity/review {"rating":3}', "GET next", 'POST C-amenity/review {"rating":3}']);
+      expect(el.textContent).toContain("vivid");
+      expect(back().dataset.revealed).toBe("false");
+    });
+
+    it.each([
+      ["another card is next", step("vivid"), "vivid"],
+      ["the same card is back with one more answer", { ...step("amenity"), card: cardJSON("amenity", { reps: 1 }) }, "amenity"],
+    ])("doesn't rate twice when only the reply was lost: %s", async (_, next, term) => {
+      const { calls, chat } = await studyWith(ok(step("amenity")), "offline", ok(next));
+      await good();
+      await act(async () => void (await chat.recieve("2")));
+      expect(el.textContent).toContain("press Enter to try again");
+      await act(async () => void (await chat.recieve("")));
+      await settle();
+      expect(calls).toHaveLength(3);
+      expect(el.textContent).toContain(term);
+      expect(back().dataset.revealed).toBe("false");
+    });
+
+    it("can try again when the first card doesn't load", async () => {
+      const { chat } = await studyWith("offline", ok(step("amenity")));
+      expect(el.textContent).toContain("Connection problem");
+      expect(chat.state).toBe(ChatStates.IN_PROGRESS);
+      await press(button("Try again"));
+      await settle();
+      expect(el.textContent).toContain("amenity");
+    });
+
+    it("can quit while waiting", async () => {
+      const { chat } = await studyWith(ok(step("amenity")), "hang");
+      await good();
+      await act(async () => void (await chat.recieve("q")));
+      expect(chat.state).toBe(ChatStates.SUCCESS);
+    });
   });
 
   it("lists and deletes cards", async () => {
