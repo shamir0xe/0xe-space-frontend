@@ -10,6 +10,8 @@ interface ViTerminalParams {
   cursorRef: React.RefObject<HTMLElement>;
   getFocus?: () => boolean;
   onClick?: (e?: KeyboardEvent) => void;
+  /** Called instead of onClick when the touch input replaces the line. */
+  onSetLine?: () => void;
   onModeChange?: (mode: TerminalModes) => void;
   onLineEnd?: (line: string) => void;
   /** Called after every change of the line or the cursor (e.g. to mirror it into an input). */
@@ -54,6 +56,7 @@ const ViTerminal = (
     cursorRef,
     getFocus = () => true,
     onClick = () => { },
+    onSetLine = () => { },
     onModeChange = () => { },
     onLineEnd = () => { },
     onLineChange = () => { },
@@ -200,7 +203,7 @@ const ViTerminal = (
   };
   const setLine: SetLine = (text, cursor) => {
     if (!getFocus()) return;
-    onClick();
+    onSetLine();
     if (mode !== TerminalModes.INSERT) changeTerminalMode(TerminalModes.INSERT);
     line = text;
     cursorPos = cursor;

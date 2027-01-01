@@ -67,6 +67,9 @@ const useTerminalEngine = (handlers: TerminalHandlers) => {
         showLine();
         delayAnimation();
       },
+      // No scrolling here: the browser already keeps the focused input's caret in
+      // view, and a second scroll per key makes the page jump on phones.
+      onSetLine: delayAnimation,
       getFocus: () => getFocusRef.current(),
       onModeChange: setMode,
       onLineChange: (line, cursor) => {

@@ -9,7 +9,11 @@ const setup = (opts: { focus?: boolean; secret?: boolean } = {}) => {
   const onLineChange = vi.fn<(line: string, cursor: number) => void>();
   const onInterrupt = vi.fn<(line: string) => void>();
   const onModeChange = vi.fn<(mode: TerminalModes) => void>();
+  const onClick = vi.fn<() => void>();
+  const onSetLine = vi.fn<() => void>();
   const [closure, press, , , setLine, interrupt] = ViTerminal({
+    onClick,
+    onSetLine,
     secretRef: { current: opts.secret ?? false },
     ref: { current: line },
     cursorRef: { current: cursor },
@@ -26,7 +30,7 @@ const setup = (opts: { focus?: boolean; secret?: boolean } = {}) => {
       new KeyboardEvent("keydown", { key: "c", ctrlKey: true, cancelable: true, ...extra }),
     );
   return {
-    line, cursor, onLineEnd, onLineChange, onInterrupt, onModeChange, closure, key, type, setLine, interrupt, ctrlC,
+    onClick, onSetLine, line, cursor, onLineEnd, onLineChange, onInterrupt, onModeChange, closure, key, type, setLine, interrupt, ctrlC,
   };
 };
 
@@ -48,6 +52,17 @@ describe("ViTerminal", () => {
     t.key("Enter");
     expect(t.onLineEnd).toHaveBeenCalledWith("post ls");
     expect(t.onLineChange).toHaveBeenLastCalledWith("", 0);
+  });
+
+  it("reports touch input and key presses separately", () => {
+    const t = setup();
+    cleanup = t.closure;
+    t.setLine("a", 1);
+    expect(t.onSetLine).toHaveBeenCalledTimes(1);
+    expect(t.onClick).not.toHaveBeenCalled();
+    t.key("b");
+    expect(t.onClick).toHaveBeenCalledTimes(1);
+    expect(t.onSetLine).toHaveBeenCalledTimes(1);
   });
 
   it("setLine does nothing while another component has the focus", () => {

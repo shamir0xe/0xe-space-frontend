@@ -9,6 +9,8 @@ import {
   scrollNeeded,
   TerminalBridge,
 } from "@/components/pages/Terminal/terminalBridge";
+import useTerminalEngine from "@/components/pages/Terminal/useTerminalEngine";
+import { CursorProvider } from "@/components/CursorContext";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -323,5 +325,54 @@ describe("keepLineVisible", () => {
   it("does nothing without a line", () => {
     keepLineVisible(null);
     expect(scrollBy).not.toHaveBeenCalled();
+  });
+});
+
+describe("typing on a phone", () => {
+  const Page = () => {
+    const { terminalRef, cursorRef, secretRef, bridge, getFocus } = useTerminalEngine({
+      onLineEnd: () => {},
+    });
+    return (
+      <>
+        <div ref={terminalRef} data-testid="line" />
+        <div ref={cursorRef} />
+        <MobileInput bridge={bridge} secretRef={secretRef} getFocus={getFocus} />
+      </>
+    );
+  };
+
+  it("leaves the scrolling to the browser while typing, but scrolls on Enter", async () => {
+    const scrollBy = vi.fn();
+    vi.stubGlobal("scrollBy", scrollBy);
+    vi.stubGlobal("visualViewport", {
+      offsetTop: 0,
+      height: 500,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    });
+    el = document.createElement("div");
+    document.body.appendChild(el);
+    root = createRoot(el);
+    await act(async () => root!.render(<CursorProvider><Page /></CursorProvider>));
+    const input = el.querySelector("input")!;
+    input.getBoundingClientRect = () => ({ top: 470, bottom: 490 }) as DOMRect;
+    await act(async () => input.focus());
+    scrollBy.mockClear();
+
+    for (const text of ["l", "ls", "ls "]) {
+      input.value = text;
+      input.setSelectionRange(text.length, text.length);
+      await act(async () => {
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+    }
+    expect(el.querySelector('[data-testid="line"]')!.textContent).toBe("ls\u00a0");
+    expect(scrollBy).not.toHaveBeenCalled();
+
+    await act(async () => {
+      input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    });
+    expect(scrollBy).toHaveBeenCalledWith(0, 46);
   });
 });
