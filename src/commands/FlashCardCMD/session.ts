@@ -1,4 +1,5 @@
 import { FlashcardAPI } from "@/facades/apiCall";
+import { hasDetails } from "@/components/Flashcard/format";
 import { errorMessage } from "@/facades/apiCall/base";
 import { Flashcard, Previews, Rating, StudyCounts } from "@/models/flashcard";
 
@@ -9,6 +10,8 @@ export type StudyState = {
   counts: StudyCounts;
   /** The back is shown. */
   revealed: boolean;
+  /** "Read more": the card also shows its details. */
+  expanded: boolean;
   /** An answer is being sent. */
   busy: boolean;
   reviewed: number;
@@ -23,7 +26,7 @@ export type StudyState = {
 export class StudySession {
   state: StudyState = {
     status: "loading", card: null, previews: null, counts: { new: 0, learning: 0, review: 0 },
-    revealed: false, busy: false, reviewed: 0, error: "", hint: "",
+    revealed: false, expanded: false, busy: false, reviewed: 0, error: "", hint: "",
   };
   private listeners = new Set<() => void>();
 
@@ -59,6 +62,14 @@ export class StudySession {
     if (this.state.status === "card" && !this.state.revealed) this.set({ revealed: true, hint: "" });
   }
 
+  /** Opens or closes the details of a revealed card. */
+  toggleDetails() {
+    const { status, card, revealed, expanded } = this.state;
+    if (status !== "card" || !card || !revealed) return;
+    if (!hasDetails(card)) return this.set({ hint: "this card has no more details" });
+    this.set({ expanded: !expanded, hint: "" });
+  }
+
   async rate(rating: Rating) {
     const { status, card, revealed, busy } = this.state;
     if (status !== "card" || !card || !revealed || busy) return;
@@ -67,7 +78,7 @@ export class StudySession {
       const step = await FlashcardAPI.review(card.id, rating);
       if (this.state.status === "ended") return;
       this.set({
-        ...step, status: step.card ? "card" : "done", revealed: false, busy: false,
+        ...step, status: step.card ? "card" : "done", revealed: false, expanded: false, busy: false,
         reviewed: this.state.reviewed + 1,
       });
     } catch (e) {
@@ -80,7 +91,7 @@ export class StudySession {
     if (!this.finished) this.set({ status: "ended" });
   }
 
-  /** A line typed at the prompt: Enter flips, then Enter is Good; 1-4 rate; q quits. */
+  /** A line typed at the prompt: Enter flips, then Enter is Good; 1-4 rate; m shows more; q quits. */
   async input(line: string) {
     const typed = line.trim().toLowerCase();
     if (typed === "q" || typed === "quit") return this.end();
@@ -89,8 +100,9 @@ export class StudySession {
       if (typed === "") return this.reveal();
       return this.set({ hint: "press Enter to show the answer" });
     }
+    if (typed === "m" || typed === "more") return this.toggleDetails();
     if (typed === "") return this.rate(3);
     if (/^[1-4]$/.test(typed)) return this.rate(Number(typed) as Rating);
-    this.set({ hint: "1 again · 2 hard · 3 good · 4 easy (Enter = good), q to quit" });
+    this.set({ hint: "1 again · 2 hard · 3 good · 4 easy (Enter = good), m for more, q to quit" });
   }
 }

@@ -12,7 +12,7 @@ A personal portfolio website built as an interactive terminal. Navigate with Uni
 - **Authentication** — login, register with email confirmation, resend code, logout
 - **Dynamic content** — social links and about-me text served from the backend via keyed API
 - **AI** — `ai <question>` asks an AI through the backend (OpenRouter), for logged-in users; it remembers the session's earlier questions, spins (`| / - \`) while waiting, shows what each answer cost, and Ctrl+C cancels a question
-- **Flash cards** — `translate` turns a word or phrase (English → Persian by default, any languages with `--from`/`--to`) into a card of your own, filled in by the AI: IPA, a "sounds like" respelling, the Persian meaning, phrases, similar and opposite words, a tip and examples. `flash-card` studies them with Anki's SM-2 scheduling: the answer stays blurred until you press Enter or click, then Again/Hard/Good/Easy (1–4) shows when each brings the card back
+- **Flash cards** — `translate` turns a word or phrase (English → Persian by default, any languages with `--from`/`--to`) into a card of your own, filled in by the AI: IPA, a "sounds like" respelling, the Persian meaning, phrases, similar and opposite words, a tip and examples. `flash-card` studies them with Anki's SM-2 scheduling: each card shows only the word until you press Enter or click, then its meaning and one example ("Read more..." opens the rest), and Again/Hard/Good/Easy (1–4) shows when each brings the card back
 - **Tab completion** — Tab completes a command name like bash (`fla` → `flash-card`); a second Tab lists the matches when several fit. Phones get a Tab button next to the arrow keys
 - **Installable app** — a web app manifest and a service worker let phones install the site from the browser ("Add to Home Screen" / "Install app"); it opens full screen with its own icon. The worker caches nothing (`public/sw.js`): pages always come from the network, so a deploy shows up at once, and offline it shows a short "You're offline" page
 - **Lobbies** — chat rooms in the terminal's look (`@user> message`, typed with the same vi prompt), public or invite-only, with live messages over server-sent events, older messages loaded on demand, and unread counts: a badge on the pink Lobby tab, a "new messages" line above the terminal prompt and `*` before lobbies with unread messages
@@ -49,7 +49,7 @@ A personal portfolio website built as an interactive terminal. Navigate with Uni
 | `ai <question>` | Ask the AI (login required); it remembers this session's questions. Shows the model, the cost, the session's cost and your budget |
 | `ai --usage` | What this session spent, and your total and budget |
 | `translate [--from <lang>] [--to <lang>] [--no-card] <text>` | Translate (English → Persian by default) and save it as one of your flash cards (login required); `--no-card` only translates. A word you already have costs nothing |
-| `flash-card` | Study your due cards: Enter (or click) shows the answer, then 1–4 (or the buttons) answer Again/Hard/Good/Easy, Enter alone is Good; `q` or Ctrl+C stops |
+| `flash-card` | Study your due cards: Enter (or click) shows the answer, then 1–4 (or the buttons) answer Again/Hard/Good/Easy, Enter alone is Good; `m` (or "Read more...") shows or hides the details; `q` or Ctrl+C stops |
 | `flash-card ls [page]` | List your cards and when each is due |
 | `flash-card rm <word>` | Delete a card |
 | `login` | Sign in with username or email |
@@ -124,7 +124,7 @@ src/
 
 **Lobbies:** `/lobby` lists them and `/lobby/:name` is the chat room, which renders `<Terminal>` with the messages above the prompt; `useTerminalEngine` runs the same vi engine there as on the terminal page. In a room, Enter sends the line and `/help`, `/join`, `/leave`, `/invite <handle>`, `/members`, `/close` and `/exit` are room commands (`//text` sends a message starting with `/`). New messages arrive on the lobby's event stream; after a reconnect the room fetches what it missed with `?after=`. `LobbyNotificationsProvider` keeps the unread counts: fetched on login and refreshed by the user's notification stream. Streams are read with `fetch` (`facades/apiCall/eventStream.ts`), because `EventSource` can't send the `Authorization` header.
 
-**Auth:** Bearer token stored in a session cookie via `CookiesFacade`. On page load, `postLoginProcess` reads the cookie and fetches user info to restore auth state.
+**Auth:** Bearer token stored in a 30-day cookie via `CookiesFacade`. On page load, `postLoginProcess` reads the cookie, fetches user info to restore auth state and renews the cookie.
 
 ## Tech Stack
 

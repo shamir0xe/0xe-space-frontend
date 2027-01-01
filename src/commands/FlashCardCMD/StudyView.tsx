@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import Button from "@/components/Button";
-import { CardBack, CardFront } from "@/components/Flashcard/CardView";
-import { interval, RATINGS } from "@/components/Flashcard/format";
+import { CardDetails, StudyAnswer, StudyFront } from "@/components/Flashcard/CardView";
+import { hasDetails, interval, RATINGS } from "@/components/Flashcard/format";
 import { StudySession } from "./session";
 
 const Counts = ({ s }: { s: StudySession["state"] }) => (
@@ -12,7 +12,7 @@ const Counts = ({ s }: { s: StudySession["state"] }) => (
   </p>
 );
 
-/** The card being studied: the back blurred until shown, then Anki's four answers. */
+/** The card being studied: a card with its answer left out until shown, then Anki's four answers. */
 const StudyView = ({ session }: { session: StudySession }) => {
   const s = useSyncExternalStore(session.subscribe, session.getState);
   switch (s.status) {
@@ -36,28 +36,49 @@ const StudyView = ({ session }: { session: StudySession }) => {
   return (
     <div className="text-left space-y-3 max-w-2xl" data-flashcard={card.id}>
       <Counts s={s} />
-      <div className="border-l-2 border-gray-600 pl-3 space-y-3">
-        <CardFront card={card} />
-        <div className="relative">
-          <div
-            aria-hidden={!s.revealed}
-            data-revealed={s.revealed}
-            className={s.revealed ? "" : "blur-md select-none pointer-events-none"}
-          >
-            <CardBack card={card} />
-          </div>
-          {!s.revealed && (
-            <div className="absolute inset-0 flex items-center justify-center">
-              <Button onMouseDown={() => session.reveal()}>Show answer</Button>
+      {/* min-h keeps the card the same size when the answer appears. */}
+      <div
+        data-revealed={s.revealed}
+        className="flex flex-col w-full max-w-md min-h-[22rem] p-4 rounded-xl border border-gray-600 bg-gray-800 shadow-lg"
+      >
+        <p className="indent-0 text-xs text-gray-500">{card.langName}</p>
+        <div className="flex-1 flex flex-col justify-center gap-3 py-3">
+          <StudyFront card={card} />
+          {s.revealed && (
+            <div className="border-t border-gray-600 pt-3">
+              <StudyAnswer card={card} />
             </div>
+          )}
+          {s.expanded && (
+            <div className="border-t border-gray-600 pt-3">
+              <CardDetails card={card} />
+            </div>
+          )}
+        </div>
+        <div className="flex justify-center min-h-8">
+          {!s.revealed ? (
+            <Button onMouseDown={() => session.reveal()}>Show answer</Button>
+          ) : (
+            hasDetails(card) && (
+              <button
+                type="button"
+                aria-expanded={s.expanded}
+                className="px-3 py-1 text-sm text-sky-400 hover:underline"
+                // Keeps the focus, and so the phone keyboard, where it is.
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => session.toggleDetails()}
+              >
+                {s.expanded ? "Show less" : "Read more..."}
+              </button>
+            )
           )}
         </div>
       </div>
       {s.revealed ? (
-        <div className="flex flex-wrap gap-2" role="group" aria-label="answer">
+        <div className="grid grid-cols-4 gap-2 w-full max-w-md" role="group" aria-label="answer">
           {RATINGS.map(({ rating, label, color }) => (
-            <Button key={rating} className={`${color} ${s.busy ? "opacity-50" : ""}`} onMouseDown={() => session.rate(rating)}>
-              {label} <span className="text-xs text-gray-300">{s.previews ? interval(s.previews[rating]) : ""}</span>
+            <Button key={rating} className={`!px-1 py-1 text-center ${color} ${s.busy ? "opacity-50" : ""}`} onMouseDown={() => session.rate(rating)}>
+              {label} <span className="block text-xs text-gray-300">{s.previews ? interval(s.previews[rating]) : ""}</span>
             </Button>
           ))}
         </div>
@@ -65,7 +86,7 @@ const StudyView = ({ session }: { session: StudySession }) => {
       <p className="indent-0 text-xs text-gray-500">
         {s.hint ||
           (s.revealed
-            ? "Type 1 again · 2 hard · 3 good · 4 easy and Enter (Enter alone = good), q to quit"
+            ? "Type 1 again · 2 hard · 3 good · 4 easy and Enter (Enter alone = good), m for more, q to quit"
             : "Press Enter (or click) to show the answer, q to quit")}
       </p>
     </div>

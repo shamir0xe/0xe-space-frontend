@@ -53,7 +53,7 @@ const contents = {
         "ls [page]": "Lists your cards",
         "rm <word>": "Deletes a card",
       },
-      description: "Practice your cards with Anki's algorithm (Enter flips, 1-4 answers)",
+      description: "Practice your cards with Anki's algorithm (Enter flips, 1-4 answers, m shows more)",
     },
     {
       name: "lobby",

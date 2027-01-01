@@ -164,12 +164,13 @@ describe("flash-card", () => {
     expect(el.textContent).toContain("1 new · 0 learning · 0 to review");
     expect(el.textContent).toContain("amenity");
     expect(back().dataset.revealed).toBe("false");
-    expect(back().className).toContain("blur");
+    // The answer isn't on the page at all, not just hidden.
+    expect(el.textContent).not.toContain("امکانات رفاهی / تسهیلات");
     expect(button("Good")).toBeUndefined();
 
     await press(button("Show answer"));
     expect(back().dataset.revealed).toBe("true");
-    expect(back().className).not.toContain("blur");
+    expect(el.textContent).toContain("امکانات رفاهی / تسهیلات");
     expect(["Again", "Hard", "Good", "Easy"].map((l) => button(l).textContent)).toEqual([
       "Again 1m", "Hard 6m", "Good 10m", "Easy 4d",
     ]);
@@ -204,6 +205,55 @@ describe("flash-card", () => {
     await act(async () => void (await chat.recieve("q")));
     expect(chat.state).toBe(ChatStates.SUCCESS);
     expect(el.textContent).toContain("flash-card: stopped after 2 answered.");
+  });
+
+  const more = () => el.querySelector("button[aria-expanded]") as HTMLButtonElement | null;
+
+  it("reveals the meaning and one example, and the rest with Read more", async () => {
+    const first = cardJSON("amenity");
+    first.content.examples.push({ text: "A second example.", translation: "مثال دوم" });
+    await study({ status: 200, body: { ...step("amenity"), card: first } }, { status: 200, body: step("vivid") });
+    expect(more()).toBeNull();
+    await press(button("Show answer"));
+    expect(el.textContent).toContain("The flat is close to amenities.");
+    for (const text of ["A second example.", "facilities", "noun · plural"]) expect(el.textContent).not.toContain(text);
+
+    await act(async () => more()!.click());
+    for (const text of ["A second example.", "facilities", "noun · plural"]) expect(el.textContent).toContain(text);
+    // The first example isn't repeated in the details.
+    expect(el.textContent!.split("The flat is close to amenities.")).toHaveLength(2);
+    await act(async () => more()!.click());
+    expect(el.textContent).not.toContain("facilities");
+
+    // The next card starts closed.
+    await act(async () => more()!.click());
+    await press(button("Good"));
+    await settle();
+    await press(button("Show answer"));
+    expect(more()!.textContent).toBe("Read more...");
+    expect(el.textContent).not.toContain("facilities");
+  });
+
+  it("opens the details with m, only once revealed", async () => {
+    const { calls, chat } = await study({ status: 200, body: step("amenity") });
+    await act(async () => void (await chat.recieve("m")));
+    expect(el.textContent).toContain("press Enter to show the answer");
+    await act(async () => void (await chat.recieve("")));
+    await act(async () => void (await chat.recieve("m")));
+    expect(el.textContent).toContain("facilities");
+    await act(async () => void (await chat.recieve("m")));
+    expect(el.textContent).not.toContain("facilities");
+    expect(calls).toHaveLength(1);
+  });
+
+  it("has no Read more on a card without details", async () => {
+    const card = cardJSON("amenity");
+    Object.assign(card.content, { grammar: "", usage: [], synonyms: [], note: "" });
+    const { chat } = await study({ status: 200, body: { ...step("amenity"), card } });
+    await act(async () => void (await chat.recieve("")));
+    expect(more()).toBeNull();
+    await act(async () => void (await chat.recieve("m")));
+    expect(el.textContent).toContain("this card has no more details");
   });
 
   it("says when there's nothing to study, and Enter goes back to the prompt", async () => {

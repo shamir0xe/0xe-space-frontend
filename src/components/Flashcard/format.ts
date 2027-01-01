@@ -1,3 +1,5 @@
+import { Flashcard } from "@/models/flashcard";
+
 /** Anki-style button labels: "<1m", "6m", "10m", "1d", "4d", "1.2mo", "2.1y". */
 export const interval = (seconds: number): string => {
   if (seconds < 60) return "<1m";
@@ -19,3 +21,7 @@ export const RATINGS = [
   { rating: 3, label: "Good", color: "!bg-emerald-700" },
   { rating: 4, label: "Easy", color: "!bg-sky-700" },
 ] as const;
+
+/** Whether a card has more to show than its study card does at first. */
+export const hasDetails = ({ content: c }: Flashcard): boolean =>
+  Boolean(c.grammar || c.note) || c.usage.length + c.synonyms.length + c.antonyms.length > 0 || c.examples.length > 1;
