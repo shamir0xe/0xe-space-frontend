@@ -1,6 +1,7 @@
 import Cookies from "js-cookie";
 
-// Matches the server's maximum token lifetime (AUTH_TOKEN_MAX_TTL).
+// Counted from the last visit: postLoginProcess saves the cookie again each time.
+// Matches the server's limit for unused tokens (AUTH_TOKEN_IDLE_TTL=720h in production).
 const TOKEN_DAYS = 30;
 
 class CookiesFacade {
