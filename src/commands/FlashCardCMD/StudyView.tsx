@@ -55,7 +55,7 @@ const StudyView = ({ session }: { session: StudySession }) => {
           {s.reviewed > 0 ? `Done for now: ${s.reviewed} answered. ` : "Nothing to study right now. "}
           {scheduled(s.upcoming)}
           <span className="text-gray-400">
-            Add cards with translate. Press Enter to get back to the prompt.
+            Add cards with translate.
           </span>
         </div>
       );

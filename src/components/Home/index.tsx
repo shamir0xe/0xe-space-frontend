@@ -31,6 +31,14 @@ const Home = () => {
   /** The line of the last Tab that had several matches: a second Tab on it lists them. */
   const ambiguousTab = useRef<string | null>(null);
 
+  /** Back to the command prompt, unless this chat has left it already. */
+  const leaveChat = (ended: Chat) => {
+    if (chat.current !== ended) return;
+    chat.current = null;
+    setShowLeading(true);
+    engine.current?.chatHistoryPop();
+  };
+
   const { terminalRef, cursorRef, positionRef, secretRef, bridge, engine, animation, mode, showLine } =
     useTerminalEngine({
       onComplete: (line: string, cursor: number) => {
@@ -77,10 +85,8 @@ const Home = () => {
         ) {
           active.blur();
         }
-        chat.current = null;
+        leaveChat(curChat);
         secretRef.current = false;
-        setShowLeading(true);
-        engine.current?.chatHistoryPop();
         const cancelled = curChat.cancel(shown);
         setResponses((responses) => [...responses.slice(0, responses.length - 1), cancelled]);
       },
@@ -101,6 +107,7 @@ const Home = () => {
           if (interactiveChat && !interactiveChat.isEnded()) {
             console.log("Enter the chat mode");
             chat.current = interactiveChat;
+            interactiveChat.onEnd = () => leaveChat(interactiveChat);
             setShowLeading(false);
             engine.current?.chatHistoryPush();
           }
@@ -118,14 +125,10 @@ const Home = () => {
           curChat
             .recieve(command)
             .then((res) => {
-              // Cancelled with Ctrl+C meanwhile: the prompt has moved on.
-              if (curChat.cancelled) return;
+              // Ended meanwhile (e.g. Ctrl+C): the prompt has moved on.
+              if (chat.current !== curChat) return;
               console.log(res);
-              if (curChat.isEnded()) {
-                chat.current = null;
-                setShowLeading(true);
-                engine.current?.chatHistoryPop();
-              }
+              if (curChat.isEnded()) leaveChat(curChat);
               setResponses((responses) => [
                 ...responses.slice(0, responses.length - 1),
                 res,
@@ -133,10 +136,7 @@ const Home = () => {
             })
             .catch((e) => {
               console.log(`exception: ${e}`);
-              if (curChat.cancelled) return;
-              chat.current = null;
-              setShowLeading(true);
-              engine.current?.chatHistoryPop();
+              leaveChat(curChat);
               // TODO: Add some states to show/hide the terminal
               // line, more specific for passwords or other inputs
             });

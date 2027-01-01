@@ -261,11 +261,43 @@ describe("flash-card", () => {
     expect(el.textContent).toContain("this card has no more details");
   });
 
-  it("says when there's nothing to study, and Enter goes back to the prompt", async () => {
-    const { chat } = await study({ status: 200, body: step(null, { new: 0, learning: 0, review: 0 }) });
+  it("ends by itself, once, when there's nothing to study", async () => {
+    CookiesFacade.saveToken("tok");
+    mockFetch({ status: 200, body: step(null, { new: 0, learning: 0, review: 0 }) });
+    const [view, chat] = FlashCardCMD();
+    const onEnd = (chat!.onEnd = vi.fn());
+    await mount(view);
+    await settle();
     expect(el.textContent).toContain("Nothing to study right now.");
-    await act(async () => void (await chat.recieve("")));
+    expect(chat!.state).toBe(ChatStates.SUCCESS);
+    expect(onEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it("ends by itself when the cards can't be read", async () => {
+    const { chat } = await study({ status: 403, body: { error: { code: "forbidden", message: "x" } } });
+    expect(el.textContent).toContain("flash-card: ");
     expect(chat.state).toBe(ChatStates.SUCCESS);
+  });
+
+  it("ends by itself after the last answer, given with a button", async () => {
+    const { chat } = await study({ status: 200, body: step("amenity") }, { status: 200, body: step(null) });
+    const onEnd = (chat.onEnd = vi.fn());
+    await press(button("Show answer"));
+    expect(chat.isEnded()).toBe(false);
+    await press(button("Good"));
+    await settle();
+    expect(chat.state).toBe(ChatStates.SUCCESS);
+    expect(onEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves ending to the terminal on q and Ctrl+C", async () => {
+    for (const stop of [(c: StudyChat) => void c.recieve("q"), (c: StudyChat) => void c.cancel("")]) {
+      const { chat } = await study({ status: 200, body: step("amenity") });
+      const onEnd = (chat.onEnd = vi.fn());
+      await act(async () => stop(chat));
+      expect(chat.isEnded()).toBe(true);
+      expect(onEnd).not.toHaveBeenCalled();
+    }
   });
 
   it("shows the reviews scheduled for another day, while studying and when done", async () => {

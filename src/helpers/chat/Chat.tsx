@@ -11,6 +11,9 @@ export abstract class Chat {
   /** Set by Ctrl+C; a step still waiting on the server must then do nothing. */
   cancelled: boolean = false;
 
+  /** Set by the terminal; a chat calls it when it ends without a typed line. */
+  onEnd?: () => void;
+
   isEnded(): boolean {
     return this.state == ChatStates.SUCCESS || this.state == ChatStates.FAILURE;
   }
